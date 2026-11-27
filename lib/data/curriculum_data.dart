@@ -191,7 +191,7 @@ class CurriculumData {
         topicFa: s.topic,
         lines: s.lines,
         storySentencesEn: s.storyEn,
-        storySentencesFa: s.storyFa,
+        s.storySentencesFa: s.storyFa,
         registerVariant: s.reg,
         puzzlePromptFa: s.puzzleFa,
         puzzleWords: s.puzzleWords,
