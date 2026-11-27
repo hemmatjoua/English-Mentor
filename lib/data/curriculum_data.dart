@@ -105,7 +105,7 @@ class CurriculumData {
           'The barista speaks fast, but Ali understands every word.',
           'He pays by card and asks for a receipt.',
         ],
-        storyFa: [
+        storySentencesFa: [
           'هر یکشنبه صبح، علی سر راهش به کافه دانشگاه می‌رود.',
           'او معمولاً قبل از کلاس ساعت هشت برنامه فشرده‌ای دارد.',
           'امروز می‌خواهد یک لاته یخ‌دار بدون شکر بگیرد.',
@@ -144,7 +144,7 @@ class CurriculumData {
           'They make a decision to finish the project before Thursday.',
           'Meeting the deadline helps them stay relaxed on the weekend.',
         ],
-        storyFa: [
+        storySentencesFa: [
           'سارا این هفته دو تا تکلیف برای تحویل دارد.',
           'او در کتابخانه دانشگاه با علی قرار می‌گذارد تا جزوه‌ها را مرور کنند.',
           'هر دو کلاس جدید مهندسی نرم‌افزار را خیلی دوست دارند.',
@@ -229,7 +229,7 @@ class CurriculumData {
           secondEn,
           'By repeating these chunks out loud, mental translation slowly disappears.',
         ],
-        storyFa: [
+        storySentencesFa: [
           'در این بخش موضوع ${e.$5} را در زندگی واقعی دانشجویی تمرین می‌کنیم.',
           keyFa,
           'جمله کلیدی دوم در بستر واقعی موقعیت.',
