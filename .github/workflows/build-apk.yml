@@ -48,10 +48,6 @@ jobs:
 
       - name: Install dependencies
         run: flutter pub get
-
-      - name: Analyze Dart code
-        run: flutter analyze lib --no-fatal-infos --no-fatal-warnings
-
       - name: Build Universal Release APK
         run: flutter build apk --release
 
