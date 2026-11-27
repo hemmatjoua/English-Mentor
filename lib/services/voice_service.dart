@@ -15,15 +15,16 @@ class VoiceService {
   final AudioRecorder _recorder = AudioRecorder();
   final AudioPlayer _player = AudioPlayer();
 
+  SharedPreferences? _prefs;
   bool _sttAvailable = false;
   double speechRate = 0.45;
   String accentLocale = 'en-US';
   String? lastRecordedPath;
 
   Future<void> init() async {
-    final prefs = await SharedPreferences.getInstance();
-    accentLocale = prefs.getString('accent_locale') ?? 'en-US';
-    speechRate = prefs.getDouble('speech_rate') ?? 0.45;
+    _prefs = await SharedPreferences.getInstance();
+    accentLocale = _prefs!.getString('accent_locale') ?? 'en-US';
+    speechRate = _prefs!.getDouble('speech_rate') ?? 0.45;
     await _tts.setLanguage(accentLocale);
     await _tts.setSpeechRate(speechRate);
     await _tts.setPitch(1.0);
@@ -33,15 +34,13 @@ class VoiceService {
 
   Future<void> setAccent(String locale) async {
     accentLocale = locale;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('accent_locale', locale);
+    await _prefs?.setString('accent_locale', locale);
     await _tts.setLanguage(locale);
   }
 
   Future<void> setRate(double rate) async {
     speechRate = rate;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setDouble('speech_rate', rate);
+    await _prefs?.setDouble('speech_rate', rate);
     await _tts.setSpeechRate(rate);
   }
 
@@ -50,6 +49,14 @@ class VoiceService {
     await _tts.setLanguage(accentLocale);
     await _tts.setSpeechRate(overrideRate ?? speechRate);
     await _tts.speak(text);
+  }
+
+  Future<void> stopAll() async {
+    await _tts.stop();
+    await _player.stop();
+    if (_stt.isListening) {
+      await _stt.stop();
+    }
   }
 
   Future<void> stopSpeaking() async {

@@ -62,6 +62,7 @@ class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderSt
     _focusTimer?.cancel();
     _noteCtrl.dispose();
     _dictCtrl.dispose();
+    VoiceService.instance.stopAll();
     super.dispose();
   }
 

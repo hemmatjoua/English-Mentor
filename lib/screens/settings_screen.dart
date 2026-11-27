@@ -18,7 +18,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _leaderboardEnabled = false;
   bool _softReentryEnabled = true;
   bool _remindersEnabled = true;
-  int _dailyGoalMinutes = 20;
   Set<int> _coreWeekdays = {7, 2, 4, 5};
   final TextEditingController _apiKeyCtrl = TextEditingController();
   final TextEditingController _baseUrlCtrl = TextEditingController();
@@ -46,7 +45,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _leaderboardEnabled = prefs.getBool('leaderboard_enabled') ?? false;
       _softReentryEnabled = prefs.getBool('soft_reentry_enabled') ?? true;
       _remindersEnabled = prefs.getBool('reminders_enabled') ?? true;
-      _dailyGoalMinutes = prefs.getInt('daily_goal_minutes') ?? 20;
       _coreWeekdays = core;
       _apiKeyCtrl.text = prefs.getString('gemini_api_key') ?? '';
       _baseUrlCtrl.text = prefs.getString('gemini_base_url') ?? '';

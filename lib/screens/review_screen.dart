@@ -35,6 +35,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
   void dispose() {
     _handsFreeTimer?.cancel();
     _clozeCtrl.dispose();
+    VoiceService.instance.stopAll();
     super.dispose();
   }
 

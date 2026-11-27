@@ -69,6 +69,8 @@ class DbService {
         ''');
       },
     );
+    await _db!.execute('CREATE INDEX IF NOT EXISTS idx_cards_due ON cards(due_date)');
+    await _db!.execute('CREATE INDEX IF NOT EXISTS idx_err_cat ON error_history(category)');
     await _ensureFirstLaunchDate();
     await _seedInitialCards();
   }
@@ -117,24 +119,27 @@ class DbService {
       await _db!.rawQuery('SELECT COUNT(*) FROM cards'),
     );
     if (count == 0) {
+      final batch = _db!.batch();
+      final nowIso = DateTime.now().toIso8601String();
       for (final seed in CurriculumData.lessons.first.srsSeeds) {
-        await upsertCard(SrsCard(
-          id: seed.id,
-          frontEn: seed.frontEn,
-          backFa: seed.backFa,
-          exampleEn: seed.exampleEn,
-          clozeEn: seed.clozeEn,
-          clozeAnswer: seed.clozeAnswer,
-          collocationNote: seed.collocationNote,
-          isActiveMastered: false,
-          isBookmarked: false,
-          stability: 1.0,
-          difficulty: 4.5,
-          reps: 0,
-          lapses: 0,
-          dueDate: DateTime.now(),
-        ));
+        batch.insert('cards', {
+          'id': seed.id,
+          'front_en': seed.frontEn,
+          'back_fa': seed.backFa,
+          'example_en': seed.exampleEn,
+          'cloze_en': seed.clozeEn,
+          'cloze_answer': seed.clozeAnswer,
+          'collocation_note': seed.collocationNote,
+          'is_active_mastered': 0,
+          'is_bookmarked': 0,
+          'stability': 1.0,
+          'difficulty': 4.5,
+          'reps': 0,
+          'lapses': 0,
+          'due_date': nowIso,
+        });
       }
+      await batch.commit(noResult: true);
     }
   }
 
