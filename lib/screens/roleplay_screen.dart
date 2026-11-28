@@ -33,6 +33,12 @@ class _RoleplayScreenState extends State<RoleplayScreen> {
   bool _showSummary = false;
   final List<_TurnRecord> _transcript = [];
 
+  @override
+  void dispose() {
+    VoiceService.instance.stopAll();
+    super.dispose();
+  }
+
   Future<void> _startContinuousConversation() async {
     setState(() {
       _sessionActive = true;
@@ -50,15 +56,11 @@ class _RoleplayScreenState extends State<RoleplayScreen> {
   }
 
   Future<void> _playBotTurnAndListen() async {
-    if (!_sessionActive || _stepIdx >= _scenario.steps.length) return;
-    final step = _scenario.steps[_stepIdx];
-    setState(() {
-      _transcript.add(_TurnRecord(speaker: 'طرف مقابل', text: step.botEn));
-    });
+    if (!_sessionActive) return;
+    final step = _scenario.steps[_stepIdx % _scenario.steps.length];
+    setState(() => _transcript.add(_TurnRecord(speaker: 'طرف مقابل', text: step.botEn)));
     await VoiceService.instance.speak(step.botEn);
-    if (_sessionActive) {
-      await _listenUserTurn();
-    }
+    if (_sessionActive) await _listenUserTurn();
   }
 
   Future<void> _listenUserTurn() async {
@@ -78,38 +80,33 @@ class _RoleplayScreenState extends State<RoleplayScreen> {
     if (fb.hasError) {
       await DbService.instance.logErrorAndAdapt(fb.category, text, fb.naturalAlternativeEn);
     }
-    setState(() {
-      _transcript.add(_TurnRecord(speaker: 'شما', text: text, feedback: fb));
-    });
+    setState(() => _transcript.add(_TurnRecord(speaker: 'شما', text: text, feedback: fb)));
 
-    // Try optional online Gemini API first, else offline branching step
+    final cards = await DbService.instance.getAllCards();
+    final learnedVocab = cards.map((c) => c.frontEn).toList();
+
     final onlineReply = await AiTutorService.replyOnline(
       scenarioTitle: _scenario.titleFa,
       userSaid: text,
       history: _transcript.map((t) => '${t.speaker}: ${t.text}').toList(),
+      learnedVocabulary: learnedVocab,
     );
 
     if (onlineReply != null && _sessionActive) {
-      setState(() {
-        _transcript.add(_TurnRecord(speaker: 'هوش مصنوعی', text: onlineReply));
-      });
+      setState(() => _transcript.add(_TurnRecord(speaker: 'هوش مصنوعی (آزاد)', text: onlineReply)));
       await VoiceService.instance.speak(onlineReply);
       if (_sessionActive) await _listenUserTurn();
       return;
     }
 
-    if (_stepIdx + 1 < _scenario.steps.length) {
-      _stepIdx += 1;
-      _hintLevel = 0;
-      await _playBotTurnAndListen();
-    } else {
-      await _endAndAnalyze();
-    }
+    // Unlimited offline continuation across scenarios until user taps End!
+    _stepIdx += 1;
+    _hintLevel = 0;
+    await _playBotTurnAndListen();
   }
 
   Future<void> _endAndAnalyze() async {
-    await VoiceService.instance.stopListening();
-    await VoiceService.instance.stopSpeaking();
+    await VoiceService.instance.stopAll();
     await DbService.instance.logTodayActivity(8);
     if (mounted) {
       setState(() {
@@ -122,16 +119,17 @@ class _RoleplayScreenState extends State<RoleplayScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final step = _scenario.steps[_stepIdx.clamp(0, _scenario.steps.length - 1)];
+    final cs = Theme.of(context).colorScheme;
+    final step = _scenario.steps[_stepIdx % _scenario.steps.length];
 
     return Scaffold(
-      appBar: AppBar(title: const Text('شبیه‌ساز مکالمه پیوسته')),
+      appBar: AppBar(title: const Text('شبیه‌ساز مکالمه آزاد و پیوسته')),
       body: ListView(
         padding: Responsive.pagePadding(context),
         children: [
           DropdownButtonFormField<RoleplayScenario>(
             value: _scenario,
-            decoration: const InputDecoration(border: OutlineInputBorder(), labelText: 'انتخاب موقعیت واقعی'),
+            decoration: const InputDecoration(border: OutlineInputBorder(), labelText: 'انتخاب موضوع مکالمه'),
             items: CurriculumData.scenarios
                 .map((s) => DropdownMenuItem(value: s, child: Text('${s.titleFa} (${s.level})')))
                 .toList(),
@@ -147,22 +145,20 @@ class _RoleplayScreenState extends State<RoleplayScreen> {
                     });
                   },
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             title: const Text('من مکالمه را شروع کنم'),
-            subtitle: const Text('در غیر این صورت طرف مقابل ابتدا صحبت می‌کند'),
             value: _userStartsFirst,
             onChanged: _sessionActive ? null : (v) => setState(() => _userStartsFirst = v),
           ),
-          const SizedBox(height: 8),
           Row(
             children: [
               Expanded(
                 child: FilledButton.icon(
                   onPressed: _sessionActive ? null : _startContinuousConversation,
                   icon: const Icon(Icons.play_arrow),
-                  label: const Text('شروع مکالمه پیوسته (Start)'),
+                  label: const Text('شروع مکالمه (Start)'),
                 ),
               ),
               if (_sessionActive) ...[
@@ -181,26 +177,25 @@ class _RoleplayScreenState extends State<RoleplayScreen> {
             const SizedBox(height: 12),
             const LinearProgressIndicator(),
             const SizedBox(height: 6),
-            const Text('میکروفون فعال است... الان صحبت کن (بعد از مکث خودکار ادامه می‌یابد)',
-                style: TextStyle(color: Color(0xFF1D4ED8), fontWeight: FontWeight.w600)),
+            Text('میکروفون روشن است... آزادانه صحبت کن', style: TextStyle(color: cs.primary, fontWeight: FontWeight.w600)),
           ],
           if (_sessionActive) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
             OutlinedButton.icon(
               onPressed: () => setState(() => _hintLevel = (_hintLevel + 1).clamp(1, 3)),
               icon: const Icon(Icons.lightbulb_outline),
-              label: Text(_hintLevel == 0 ? 'گیر کردم! راهنمای پله‌پله' : 'پله بعدی راهنما ($_hintLevel از ۳)'),
+              label: Text(_hintLevel == 0 ? 'راهنمای پله‌پله' : 'پله $_hintLevel از ۳'),
             ),
-            if (_hintLevel >= 1) Text('پله ۱: ${step.hint1Fa}', style: const TextStyle(color: Color(0xFF0F766E))),
-            if (_hintLevel >= 2) EnText('Keywords: ${step.hint2Keywords}', style: const TextStyle(color: Color(0xFF1D4ED8))),
+            if (_hintLevel >= 1) Text('پله ۱: ${step.hint1Fa}', style: TextStyle(color: cs.secondary)),
+            if (_hintLevel >= 2) EnText('Keywords: ${step.hint2Keywords}', style: TextStyle(color: cs.primary)),
             if (_hintLevel >= 3) EnText('Model: ${step.hint3FullEn}', style: const TextStyle(fontWeight: FontWeight.bold)),
           ],
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
           ..._transcript.map((t) {
             final isUser = t.speaker == 'شما';
             return Card(
               elevation: 0,
-              color: isUser ? const Color(0xFFF0FDF4) : const Color(0xFFEFF6FF),
+              color: isUser ? cs.secondaryContainer : cs.primaryContainer,
               margin: const EdgeInsets.only(bottom: 8),
               child: Padding(
                 padding: const EdgeInsets.all(12),
@@ -217,13 +212,13 @@ class _RoleplayScreenState extends State<RoleplayScreen> {
           }),
           if (_showSummary) ...[
             const Divider(height: 28),
-            const Text('کارنامه تحلیل مکالمه شما', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF1E3A8A))),
+            Text('کارنامه تحلیل مکالمه شما', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: cs.primary)),
             const SizedBox(height: 10),
             ..._transcript.where((t) => t.speaker == 'شما').map((u) {
               final fb = u.feedback!;
               return Card(
                 elevation: 0,
-                color: fb.hasError ? const Color(0xFFFEF2F2) : const Color(0xFFECFDF5),
+                color: fb.hasError ? cs.errorContainer : cs.secondaryContainer,
                 margin: const EdgeInsets.only(bottom: 8),
                 child: Padding(
                   padding: const EdgeInsets.all(12),
@@ -235,7 +230,7 @@ class _RoleplayScreenState extends State<RoleplayScreen> {
                       Text('${fb.category}: ${fb.explanationFa}'),
                       if (fb.naturalAlternativeEn.isNotEmpty)
                         EnText('پیشنهاد طبیعی: ${fb.naturalAlternativeEn}',
-                            style: const TextStyle(color: Color(0xFF1E3A8A), fontWeight: FontWeight.bold)),
+                            style: TextStyle(color: cs.primary, fontWeight: FontWeight.bold)),
                     ],
                   ),
                 ),

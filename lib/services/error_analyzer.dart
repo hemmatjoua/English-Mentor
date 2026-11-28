@@ -1,14 +1,24 @@
+enum WordDiffState { match, wrong, missing }
+
+class WordDiffToken {
+  final String word;
+  final WordDiffState state;
+  const WordDiffToken(this.word, this.state);
+}
+
 class ErrorFeedback {
   final bool hasError;
   final String explanationFa;
   final String naturalAlternativeEn;
   final String category;
+  final List<WordDiffToken> diffTokens;
 
   const ErrorFeedback({
     required this.hasError,
     required this.explanationFa,
     required this.naturalAlternativeEn,
     required this.category,
+    this.diffTokens = const [],
   });
 }
 
@@ -21,8 +31,7 @@ class ErrorAnalyzer {
       return const ErrorFeedback(
         hasError: true,
         category: 'تداخل ترجمه فارسی (قید شدت)',
-        explanationFa:
-            'در انگلیسی قبل از فعل‌های احساسی مثل like و love از very استفاده نمی‌کنیم؛ به جای آن really بگذار.',
+        explanationFa: 'قبل از فعل‌های احساسی مثل like و love به جای very از really استفاده کن.',
         naturalAlternativeEn: 'I really like it.',
       );
     }
@@ -31,8 +40,7 @@ class ErrorAnalyzer {
       return const ErrorFeedback(
         hasError: true,
         category: 'همایند اشتباه (Collocation)',
-        explanationFa:
-            'در انگلیسی برای «تصمیم گرفتن» به جای do از فعل make استفاده می‌شود.',
+        explanationFa: 'برای «تصمیم گرفتن» به جای do از فعل make استفاده می‌شود.',
         naturalAlternativeEn: 'I need to make a decision.',
       );
     }
@@ -41,8 +49,7 @@ class ErrorAnalyzer {
       return const ErrorFeedback(
         hasError: true,
         category: 'همایند اشتباه (Collocation)',
-        explanationFa:
-            'برای «اشتباه کردن» همیشه از make a mistake استفاده کن نه do.',
+        explanationFa: 'برای «اشتباه کردن» همیشه از make a mistake استفاده کن.',
         naturalAlternativeEn: 'Everyone makes mistakes.',
       );
     }
@@ -51,8 +58,7 @@ class ErrorAnalyzer {
       return const ErrorFeedback(
         hasError: true,
         category: 'فعل اضافی to be',
-        explanationFa:
-            'کلمه agree خودش فعل است و نیازی به am ندارد. مستقیماً بگو I agree.',
+        explanationFa: 'agree خودش فعل است و نیازی به am ندارد. بگو I agree.',
         naturalAlternativeEn: 'I agree with you.',
       );
     }
@@ -61,21 +67,39 @@ class ErrorAnalyzer {
       return const ErrorFeedback(
         hasError: true,
         category: 'حذف s سوم‌شخص مفرد',
-        explanationFa:
-            'در زمان حال ساده، بعد از he / she / it فعل باید حرف s بگیرد (مثل goes یا likes).',
+        explanationFa: 'بعد از he / she / it در حال ساده، فعل باید s بگیرد (مثل goes یا likes).',
         naturalAlternativeEn: 'She likes coffee.',
       );
     }
 
     if (expected != null && expected.isNotEmpty) {
-      final normIn = _normalize(clean);
-      final normEx = _normalize(expected);
-      if (normIn != normEx) {
+      final exTokens = _tokenize(expected);
+      final inTokens = _tokenize(clean);
+      final tokens = <WordDiffToken>[];
+      bool anyError = false;
+
+      for (int i = 0; i < exTokens.length; i++) {
+        final expW = exTokens[i];
+        if (i < inTokens.length) {
+          if (inTokens[i] == expW) {
+            tokens.add(WordDiffToken(expW, WordDiffState.match));
+          } else {
+            anyError = true;
+            tokens.add(WordDiffToken('${inTokens[i]} -> $expW', WordDiffState.wrong));
+          }
+        } else {
+          anyError = true;
+          tokens.add(WordDiffToken(expW, WordDiffState.missing));
+        }
+      }
+
+      if (anyError || inTokens.length != exTokens.length) {
         return ErrorFeedback(
           hasError: true,
-          category: 'تفاوت ساختاری یا املایی',
-          explanationFa: 'جمله‌ات قابل فهم است، اما شکل استاندارد و طبیعی آن این است:',
+          category: 'تحلیل کلمه‌به‌کلمه دیکته',
+          explanationFa: 'کلمات سبز درست، قرمز اشتباه و نارنجی جاافتاده هستند. شکل کامل صحیح:',
           naturalAlternativeEn: expected,
+          diffTokens: tokens,
         );
       }
     }
@@ -83,11 +107,46 @@ class ErrorAnalyzer {
     return const ErrorFeedback(
       hasError: false,
       category: 'صحیح و طبیعی',
-      explanationFa: 'عالی! ساختار جمله کاملاً طبیعی و درست است.',
+      explanationFa: 'عالی! جمله کاملاً دقیق و درست نوشته شده است.',
       naturalAlternativeEn: '',
     );
   }
 
-  static String _normalize(String s) =>
-      s.toLowerCase().replaceAll(RegExp(r"[^a-z0-9\s']"), '').replaceAll(RegExp(r'\s+'), ' ').trim();
+  /// Phonetic-tolerant similarity score (0..100) for Android STT comparison
+  static int phoneticSimilarity(String target, String spoken) {
+    final t = _tokenize(target);
+    final s = _tokenize(spoken);
+    if (t.isEmpty) return 0;
+    int hits = 0;
+    for (final w in t) {
+      final codeW = _soundex(w);
+      if (s.any((sw) => sw == w || _soundex(sw) == codeW)) {
+        hits++;
+      }
+    }
+    return ((hits / t.length) * 100).round();
+  }
+
+  static String _soundex(String s) {
+    if (s.isEmpty) return '';
+    final clean = s.toLowerCase().replaceAll(RegExp(r'[^a-z]'), '');
+    if (clean.isEmpty) return '';
+    final first = clean[0];
+    var rest = clean.substring(1).replaceAll(RegExp(r'[aeiouyhw]'), '');
+    rest = rest
+        .replaceAll(RegExp(r'[bfpv]'), '1')
+        .replaceAll(RegExp(r'[cgjkqsxz]'), '2')
+        .replaceAll(RegExp(r'[dt]'), '3')
+        .replaceAll('l', '4')
+        .replaceAll(RegExp(r'[mn]'), '5')
+        .replaceAll('r', '6');
+    return (first + rest).padRight(4, '0').substring(0, 4);
+  }
+
+  static List<String> _tokenize(String s) => s
+      .toLowerCase()
+      .replaceAll(RegExp(r"[^a-z0-9\s']"), '')
+      .split(RegExp(r'\s+'))
+      .where((e) => e.isNotEmpty)
+      .toList();
 }

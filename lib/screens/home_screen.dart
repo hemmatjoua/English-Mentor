@@ -3,13 +3,15 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../data/curriculum_data.dart';
 import '../services/db_service.dart';
 import '../services/theme_service.dart';
-import 'minimal_pairs_screen.dart';
+import '../services/voice_service.dart';
 import '../utils/responsive.dart';
 import '../widgets/bidi_text.dart';
 import 'lesson_screen.dart';
 import 'settings_screen.dart';
 import 'placement_screen.dart';
 import 'quick_practice_screen.dart';
+import 'minimal_pairs_screen.dart';
+import 'phonics_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -23,7 +25,6 @@ class _HomeScreenState extends State<HomeScreen> {
   Set<String> _completedLessons = {};
   Set<int> _coreWeekdays = {7, 2, 4, 5};
   String _userLevel = 'A0 (پایه صفر)';
-  bool _softReentry = true;
 
   @override
   void initState() {
@@ -42,13 +43,13 @@ class _HomeScreenState extends State<HomeScreen> {
         _completedLessons = comp;
         _coreWeekdays = core;
         _userLevel = prefs.getString('user_level') ?? 'A0 (پایه صفر)';
-        _softReentry = prefs.getBool('soft_reentry_enabled') ?? true;
       });
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
     final now = DateTime.now();
     final isCoreDay = _coreWeekdays.contains(now.weekday);
     final nextLesson = CurriculumData.lessons.firstWhere(
@@ -62,7 +63,7 @@ class _HomeScreenState extends State<HomeScreen> {
         actions: [
           IconButton(
             icon: Icon(ThemeService.instance.mode.value == ThemeMode.dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined),
-            tooltip: 'حالت شب / روز',
+            tooltip: 'تغییر حالت شب و روز',
             onPressed: () async {
               await ThemeService.instance.toggle();
               setState(() {});
@@ -70,7 +71,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           IconButton(
             icon: const Icon(Icons.quiz_outlined),
-            tooltip: 'تعیین سطح',
+            tooltip: 'تعیین سطح تحلیلی',
             onPressed: () async {
               await Navigator.push(context, MaterialPageRoute(builder: (_) => const PlacementScreen()));
               _load();
@@ -89,6 +90,18 @@ class _HomeScreenState extends State<HomeScreen> {
       body: ListView(
         padding: Responsive.pagePadding(context),
         children: [
+          if (!VoiceService.instance.hasUkVoice || !VoiceService.instance.hasUsVoice)
+            Card(
+              elevation: 0,
+              color: cs.errorContainer,
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Text(
+                  'توجه: بسته صدای آفلاین برخی لهجه‌ها روی گوشی نصب نیست. از تنظیمات گوشی > Text-to-speech output صدای انگلیسی را دانلود کن.',
+                  style: TextStyle(fontSize: 12.5, color: cs.onErrorContainer),
+                ),
+              ),
+            ),
           _WeeklyRhythmHeader(
             coreWeekdays: _coreWeekdays,
             completedCount: _activity.length,
@@ -98,10 +111,10 @@ class _HomeScreenState extends State<HomeScreen> {
               _load();
             },
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
           Card(
             elevation: 0,
-            color: const Color(0xFF1E3A8A),
+            color: cs.primaryContainer,
             child: Padding(
               padding: const EdgeInsets.all(18),
               child: Column(
@@ -109,37 +122,43 @@ class _HomeScreenState extends State<HomeScreen> {
                 children: [
                   Text(
                     isCoreDay ? 'روز اصلی برنامه (ستون هفته)' : 'روز اختیاری (شتاب‌دهنده بدون فشار)',
-                    style: const TextStyle(color: Colors.white70, fontSize: 13),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    nextLesson.titleFa,
-                    style: TextStyle(color: Colors.white, fontSize: Responsive.fontScale(context, 18.5), fontWeight: FontWeight.bold),
+                    style: TextStyle(color: cs.onPrimaryContainer.withValues(alpha: 0.75), fontSize: 13),
                   ),
                   const SizedBox(height: 6),
-                  const Text(
-                    'مکالمه + داستان کوتاه + گفتاری + دیکته + آزمون پایان درس',
-                    style: TextStyle(color: Colors.white70, fontSize: 13),
+                  Text(
+                    nextLesson.titleFa,
+                    style: TextStyle(color: cs.onPrimaryContainer, fontSize: 18, fontWeight: FontWeight.bold),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 6),
+                  Text('سطح فعلی: $_userLevel • ۶ مرحله کامل (واژگان ← گرامر ← مکالمه ← گفتار ← نوشتار ← آزمون)',
+                      style: TextStyle(color: cs.onPrimaryContainer.withValues(alpha: 0.85), fontSize: 12.5)),
+                  const SizedBox(height: 14),
+                  const Text('الان چقدر انرژی داری؟', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                  const SizedBox(height: 8),
                   Wrap(
-                    spacing: 10,
-                    runSpacing: 10,
+                    spacing: 8,
+                    runSpacing: 8,
                     children: [
-                      FilledButton.tonal(
+                      FilledButton(
                         onPressed: () async {
                           await Navigator.push(context, MaterialPageRoute(builder: (_) => LessonScreen(lesson: nextLesson)));
                           _load();
                         },
-                        child: const Text('شروع درس امروز (۲۰ دقیقه)'),
+                        child: const Text('سرحال (۲۰ دقیقه کامل)'),
                       ),
-                      OutlinedButton(
-                        style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white54)),
+                      FilledButton.tonal(
                         onPressed: () async {
-                          await Navigator.push(context, MaterialPageRoute(builder: (_) => const QuickPracticeScreen()));
+                          await Navigator.push(context, MaterialPageRoute(builder: (_) => const QuickPracticeScreen(minutes: 10)));
                           _load();
                         },
-                        child: const Text('خیلی خسته‌ام (۲ دقیقه)'),
+                        child: const Text('معمولی (۱۰ دقیقه)'),
+                      ),
+                      OutlinedButton(
+                        onPressed: () async {
+                          await Navigator.push(context, MaterialPageRoute(builder: (_) => const QuickPracticeScreen(minutes: 5)));
+                          _load();
+                        },
+                        child: const Text('خیلی خسته‌ام (۵ دقیقه)'),
                       ),
                     ],
                   ),
@@ -147,14 +166,25 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
           ),
-          const SizedBox(height: 20),
-          OutlinedButton.icon(
-            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MinimalPairsScreen())),
-            icon: const Icon(Icons.graphic_eq),
-            label: const Text('تمرین تخصصی تلفظ جفت‌های کمینه (th/s, v/w)'),
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              OutlinedButton.icon(
+                onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PhonicsScreen())),
+                icon: const Icon(Icons.abc),
+                label: const Text('پیش‌نیاز الفبا و آواشناسی'),
+              ),
+              OutlinedButton.icon(
+                onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MinimalPairsScreen())),
+                icon: const Icon(Icons.graphic_eq),
+                label: const Text('۲۴ جفت کمینه تلفظ'),
+              ),
+            ],
           ),
-          const SizedBox(height: 16),
-          const Text('مسیر ۱۲ درس ماه اول (با آزمون بازشدن درس بعد)', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 18),
+          const Text('مسیر ۴۸ درس ۳ ماه اول (A0 تا A2+)', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
           const SizedBox(height: 10),
           ...CurriculumData.lessons.map((lesson) {
             final isDone = _completedLessons.contains(lesson.id);
@@ -163,14 +193,13 @@ class _HomeScreenState extends State<HomeScreen> {
 
             return Card(
               elevation: 0,
-              margin: const EdgeInsets.only(bottom: 10),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: Color(0xFFE2E8F0))),
+              margin: const EdgeInsets.only(bottom: 8),
               child: ListTile(
                 leading: Icon(
                   isDone ? Icons.check_circle : (unlocked ? Icons.play_circle_outline : Icons.lock_outline),
-                  color: isDone ? const Color(0xFF15803D) : (unlocked ? const Color(0xFF1D4ED8) : Colors.grey),
+                  color: isDone ? Colors.green : (unlocked ? cs.primary : cs.outline),
                 ),
-                title: Text(lesson.titleFa, style: TextStyle(fontWeight: FontWeight.w600, color: unlocked ? null : Colors.grey)),
+                title: Text(lesson.titleFa, style: TextStyle(fontWeight: FontWeight.w600, color: unlocked ? null : cs.outline)),
                 subtitle: Text('${lesson.topicFa} • سطح ${lesson.level}'),
                 trailing: const Icon(Icons.arrow_forward_ios, size: 16),
                 onTap: unlocked
@@ -178,30 +207,14 @@ class _HomeScreenState extends State<HomeScreen> {
                         await Navigator.push(context, MaterialPageRoute(builder: (_) => LessonScreen(lesson: lesson)));
                         _load();
                       }
-                    : () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('ابتدا آزمون پایان درس قبلی را قبول شو تا این درس باز شود.')),
-                        );
-                      },
+                    : () => ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('ابتدا آزمون ۵ سؤالی درس قبلی را قبول شو.')),
+                        ),
               ),
             );
           }),
-          if (_softReentry) ...[
-            const SizedBox(height: 10),
-            Card(
-              elevation: 0,
-              color: const Color(0xFFECFDF5),
-              child: const Padding(
-                padding: EdgeInsets.all(14),
-                child: Text(
-                  'حالت شروع دوباره نرم فعال است: در روزهای اختیاری هیچ جریمه‌ای نیست و غیبت در روزهای اصلی پیشرفتت را صفر نمی‌کند.',
-                  style: TextStyle(fontSize: 13, color: Color(0xFF065F46)),
-                ),
-              ),
-            ),
-          ],
-          const SizedBox(height: 12),
-          const EnText('Target: A0 -> A2+ in 12 weeks', style: TextStyle(color: Colors.grey, fontSize: 12)),
+          const SizedBox(height: 10),
+          const EnText('Target: A0 -> A2+ in 12 weeks (48 core lessons)', style: TextStyle(color: Colors.grey, fontSize: 12)),
         ],
       ),
     );
@@ -223,63 +236,58 @@ class _WeeklyRhythmHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final days = [
-      ('ش', 6),
-      ('ی', 7),
-      ('د', 1),
-      ('س', 2),
-      ('چ', 3),
-      ('پ', 4),
-      ('ج', 5),
-    ];
+    final cs = Theme.of(context).colorScheme;
+    final days = [('ش', 6), ('ی', 7), ('د', 1), ('س', 2), ('چ', 3), ('پ', 4), ('ج', 5)];
     final compact = Responsive.isCompact(context);
 
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFE2E8F0))),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            spacing: 8,
-            children: [
-              const Text('برای تبدیل روز اصلی/اختیاری روی روز بزن:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5)),
-              Text('$completedCount روز ثبت‌شده • $userLevel', style: const TextStyle(color: Color(0xFF1D4ED8), fontSize: 12)),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: days.map((d) {
-              final isCore = coreWeekdays.contains(d.$2);
-              return Flexible(
-                child: InkWell(
-                  onTap: () => onToggleDay(d.$2),
-                  borderRadius: BorderRadius.circular(12),
-                  child: Column(
-                    children: [
-                      CircleAvatar(
-                        radius: compact ? 13 : 16,
-                        backgroundColor: isCore ? const Color(0xFFDBEAFE) : const Color(0xFFF1F5F9),
-                        child: Text(
-                          d.$1,
-                          style: TextStyle(
-                            fontSize: compact ? 11 : 12,
-                            fontWeight: FontWeight.bold,
-                            color: isCore ? const Color(0xFF1E3A8A) : const Color(0xFF64748B),
+    return Card(
+      elevation: 0,
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              spacing: 8,
+              children: [
+                const Text('لمس هر روز = تغییر بین اصلی و اختیاری:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                Text('$completedCount روز کل • $userLevel', style: TextStyle(color: cs.primary, fontSize: 12)),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: days.map((d) {
+                final isCore = coreWeekdays.contains(d.$2);
+                return Flexible(
+                  child: InkWell(
+                    onTap: () => onToggleDay(d.$2),
+                    borderRadius: BorderRadius.circular(12),
+                    child: Column(
+                      children: [
+                        CircleAvatar(
+                          radius: compact ? 13 : 16,
+                          backgroundColor: isCore ? cs.primaryContainer : cs.surfaceContainerHighest,
+                          child: Text(
+                            d.$1,
+                            style: TextStyle(
+                              fontSize: compact ? 11 : 12,
+                              fontWeight: FontWeight.bold,
+                              color: isCore ? cs.onPrimaryContainer : cs.onSurfaceVariant,
+                            ),
                           ),
                         ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(isCore ? 'اصلی' : 'اختیاری', style: TextStyle(fontSize: compact ? 9 : 10.5, color: const Color(0xFF64748B))),
-                    ],
+                        const SizedBox(height: 4),
+                        Text(isCore ? 'اصلی' : 'اختیاری', style: TextStyle(fontSize: compact ? 9 : 10, color: cs.onSurfaceVariant)),
+                      ],
+                    ),
                   ),
-                ),
-              );
-            }).toList(),
-          ),
-        ],
+                );
+              }).toList(),
+            ),
+          ],
+        ),
       ),
     );
   }

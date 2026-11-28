@@ -1,33 +1,57 @@
 class WordInfo {
   final String word;
-  final String ipa;
+  final String ipaUs;
+  final String ipaUk;
   final String persianMeaning;
   final String nuanceNote;
   final String exampleEn;
   final String exampleFa;
+  final String category;
 
   const WordInfo({
     required this.word,
-    required this.ipa,
+    required this.ipaUs,
+    required this.ipaUk,
     required this.persianMeaning,
     required this.nuanceNote,
     required this.exampleEn,
     required this.exampleFa,
+    this.category = 'عمومی',
+  });
+}
+
+class VocabPreviewItem {
+  final String enUs;
+  final String enUk;
+  final String fa;
+  final String exampleEn;
+  final String tipFa;
+
+  const VocabPreviewItem({
+    required this.enUs,
+    required this.enUk,
+    required this.fa,
+    required this.exampleEn,
+    required this.tipFa,
   });
 }
 
 class DialogueLine {
   final String speaker;
-  final String en;
+  final String enUs;
+  final String enUk;
   final String fa;
   final String? connectedSpeechTip;
 
   const DialogueLine({
     required this.speaker,
-    required this.en,
+    required this.enUs,
+    required this.enUk,
     required this.fa,
     this.connectedSpeechTip,
   });
+
+  String textForAccent(String accent) => accent == 'en-GB' ? enUk : enUs;
 }
 
 class RegisterVariant {
@@ -46,51 +70,15 @@ class RegisterVariant {
 
 class GateQuestion {
   final String promptFa;
-  final String audioEn;
-  final List<String> optionsEn;
+  final String? audioEn;
+  final List<String> options;
   final int correctIndex;
 
   const GateQuestion({
     required this.promptFa,
-    required this.audioEn,
-    required this.optionsEn,
+    this.audioEn,
+    required this.options,
     required this.correctIndex,
-  });
-}
-
-class LessonItem {
-  final String id;
-  final int order;
-  final String titleFa;
-  final String level;
-  final String topicFa;
-  final List<DialogueLine> lines;
-  final List<String> storySentencesEn;
-  final List<String> storySentencesFa;
-  final RegisterVariant registerVariant;
-  final String puzzlePromptFa;
-  final List<String> puzzleWords;
-  final String puzzleAnswerEn;
-  final List<String> dictationSentences;
-  final List<GateQuestion> gateExam;
-  final List<SrsSeed> srsSeeds;
-
-  const LessonItem({
-    required this.id,
-    required this.order,
-    required this.titleFa,
-    required this.level,
-    required this.topicFa,
-    required this.lines,
-    required this.storySentencesEn,
-    required this.storySentencesFa,
-    required this.registerVariant,
-    required this.puzzlePromptFa,
-    required this.puzzleWords,
-    required this.puzzleAnswerEn,
-    required this.dictationSentences,
-    required this.gateExam,
-    required this.srsSeeds,
   });
 }
 
@@ -111,6 +99,50 @@ class SrsSeed {
     required this.clozeEn,
     required this.clozeAnswer,
     required this.collocationNote,
+  });
+}
+
+class LessonItem {
+  final String id;
+  final int order;
+  final String titleFa;
+  final String level;
+  final String topicFa;
+  final List<VocabPreviewItem> vocabPreview;
+  final String grammarTitleFa;
+  final String grammarExplainFa;
+  final String grammarExampleEn;
+  final List<DialogueLine> lines;
+  final List<String> storyEnUs;
+  final List<String> storyEnUk;
+  final List<String> storyFa;
+  final RegisterVariant registerVariant;
+  final List<List<String>> puzzleSets;
+  final List<String> puzzleAnswers;
+  final List<String> dictationSentences;
+  final List<GateQuestion> gateExam;
+  final List<SrsSeed> srsSeeds;
+
+  const LessonItem({
+    required this.id,
+    required this.order,
+    required this.titleFa,
+    required this.level,
+    required this.topicFa,
+    required this.vocabPreview,
+    required this.grammarTitleFa,
+    required this.grammarExplainFa,
+    required this.grammarExampleEn,
+    required this.lines,
+    required this.storyEnUs,
+    required this.storyEnUk,
+    required this.storyFa,
+    required this.registerVariant,
+    required this.puzzleSets,
+    required this.puzzleAnswers,
+    required this.dictationSentences,
+    required this.gateExam,
+    required this.srsSeeds,
   });
 }
 

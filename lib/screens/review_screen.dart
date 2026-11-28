@@ -4,9 +4,10 @@ import '../models/lesson_models.dart';
 import '../services/db_service.dart';
 import '../services/fsrs_engine.dart';
 import '../services/voice_service.dart';
+import '../utils/responsive.dart';
 import '../widgets/bidi_text.dart';
 
-enum ReviewMode { listening, activeReverse, cloze, bookmarkedOnly }
+enum ReviewMode { activeReverse, listening, cloze, bookmarkedOnly }
 
 class ReviewScreen extends StatefulWidget {
   const ReviewScreen({super.key});
@@ -16,8 +17,9 @@ class ReviewScreen extends StatefulWidget {
 }
 
 class _ReviewScreenState extends State<ReviewScreen> {
-  List<SrsCard> _cards = [];
-  int _idx = 0;
+  List<SrsCard> _queue = [];
+  int _completedInSession = 0;
+  int _initialQueueCount = 0;
   bool _showAnswer = false;
   bool _handsFree = false;
   int _handsFreeRepeat = 1;
@@ -39,13 +41,15 @@ class _ReviewScreenState extends State<ReviewScreen> {
     super.dispose();
   }
 
-  Future<void> _load() async {
-    final all = await DbService.instance.getAllCards();
-    final filtered = _mode == ReviewMode.bookmarkedOnly ? all.where((c) => c.isBookmarked).toList() : all;
+  Future<void> _load({bool includeFuture = false}) async {
+    final list = includeFuture ? await DbService.instance.getAllCards() : await DbService.instance.getDueCards();
+    final filtered = _mode == ReviewMode.bookmarkedOnly ? list.where((c) => c.isBookmarked).toList() : list;
     if (mounted) {
       setState(() {
-        _cards = filtered.isEmpty ? all : filtered;
-        _idx = 0;
+        _queue = filtered;
+        _initialQueueCount = filtered.length;
+        _completedInSession = 0;
+        _showAnswer = false;
       });
     }
   }
@@ -53,37 +57,52 @@ class _ReviewScreenState extends State<ReviewScreen> {
   void _toggleHandsFree() {
     setState(() => _handsFree = !_handsFree);
     _handsFreeTimer?.cancel();
-    if (_handsFree && _cards.isNotEmpty) {
-      VoiceService.instance.speak(_handsFreeRepeat > 1 ? '${_cards[_idx].frontEn}. ${_cards[_idx].frontEn}' : _cards[_idx].frontEn);
+    if (_handsFree && _queue.isNotEmpty) {
+      int i = 0;
+      VoiceService.instance.speak(_handsFreeRepeat > 1 ? '${_queue[0].frontEn}. ${_queue[0].frontEn}' : _queue[0].frontEn);
       _handsFreeTimer = Timer.periodic(const Duration(seconds: 6), (_) {
-        if (!mounted || !_handsFree) return;
-        setState(() => _idx = (_idx + 1) % _cards.length);
-        VoiceService.instance.speak(_handsFreeRepeat > 1 ? '${_cards[_idx].frontEn}. ${_cards[_idx].frontEn}' : _cards[_idx].frontEn);
+        if (!mounted || !_handsFree || _queue.isEmpty) return;
+        i = (i + 1) % _queue.length;
+        VoiceService.instance.speak(_handsFreeRepeat > 1 ? '${_queue[i].frontEn}. ${_queue[i].frontEn}' : _queue[i].frontEn);
       });
     }
   }
 
   Future<void> _rate(FsrsRating rating) async {
-    var updated = FsrsEngine.schedule(_cards[_idx], rating);
+    final card = _queue.first;
+    var updated = FsrsEngine.schedule(card, rating);
     if (_mode == ReviewMode.activeReverse && (rating == FsrsRating.good || rating == FsrsRating.easy)) {
       updated = updated.copyWith(isActiveMastered: true);
     }
     await DbService.instance.upsertCard(updated);
-    await DbService.instance.logTodayActivity(5);
+    await DbService.instance.logTodayActivity(2);
+
+    final nextLabel = FsrsEngine.previewInterval(card, rating);
     setState(() {
-      _cards[_idx] = updated;
+      _queue.removeAt(0);
+      if (rating == FsrsRating.again) {
+        _queue.add(updated);
+      } else {
+        _completedInSession++;
+      }
       _showAnswer = false;
       _clozeCtrl.clear();
-      _idx = (_idx + 1) % _cards.length;
     });
+
+    if (mounted) {
+      ScaffoldMessenger.of(context).clearSnackBars();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          duration: const Duration(seconds: 2),
+          content: Text('ثبت شد! مرور بعدی این کارت: $nextLabel دیگر'),
+        ),
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_cards.isEmpty) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
-    }
-    final card = _cards[_idx];
+    final cs = Theme.of(context).colorScheme;
 
     return Scaffold(
       appBar: AppBar(
@@ -106,7 +125,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
         ],
       ),
       body: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: Responsive.pagePadding(context),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -122,85 +141,109 @@ class _ReviewScreenState extends State<ReviewScreen> {
                 selected: {_mode},
                 onSelectionChanged: (s) {
                   _mode = s.first;
-                  _showAnswer = false;
                   _load();
                 },
               ),
             ),
             const SizedBox(height: 12),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  card.isActiveMastered ? 'سطح: دانش فعال' : 'سطح: شناخت منفعل',
-                  style: TextStyle(color: card.isActiveMastered ? const Color(0xFF15803D) : const Color(0xFF475569), fontWeight: FontWeight.w600),
-                ),
-                IconButton(
-                  icon: Icon(card.isBookmarked ? Icons.star : Icons.star_border, color: Colors.amber[700]),
-                  onPressed: () async {
-                    final updated = card.copyWith(isBookmarked: !card.isBookmarked);
-                    await DbService.instance.upsertCard(updated);
-                    setState(() => _cards[_idx] = updated);
-                  },
-                ),
-              ],
-            ),
-            Expanded(
-              child: Card(
-                elevation: 0,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: Color(0xFFE2E8F0))),
-                child: Padding(
-                  padding: const EdgeInsets.all(20),
+            if (_queue.isEmpty) ...[
+              Expanded(
+                child: Center(
                   child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      if (_mode == ReviewMode.activeReverse) ...[
-                        const Text('معادل انگلیسی این عبارت را بساز/بگو:', style: TextStyle(fontSize: 13, color: Color(0xFF64748B))),
-                        const SizedBox(height: 10),
-                        Text(card.backFa, textAlign: TextAlign.center, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
-                      ] else if (_mode == ReviewMode.listening) ...[
-                        const Text('گوش بده و معنی را حدس بزن:', style: TextStyle(fontSize: 13, color: Color(0xFF64748B))),
-                        const SizedBox(height: 12),
-                        IconButton.filled(onPressed: () => VoiceService.instance.speak(card.frontEn), icon: const Icon(Icons.volume_up, size: 32)),
-                      ] else if (_mode == ReviewMode.cloze) ...[
-                        EnText(card.clozeEn, textAlign: TextAlign.center, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-                        const SizedBox(height: 12),
-                        Directionality(
-                          textDirection: TextDirection.ltr,
-                          child: TextField(controller: _clozeCtrl, decoration: const InputDecoration(border: OutlineInputBorder(), hintText: 'Missing word...')),
-                        ),
-                      ] else ...[
-                        EnText(card.frontEn, textAlign: TextAlign.center, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
-                      ],
-                      if (_showAnswer) ...[
-                        const Divider(height: 28),
-                        EnText(card.frontEn, textAlign: TextAlign.center, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Color(0xFF1E3A8A))),
-                        const SizedBox(height: 6),
-                        Text(card.backFa, style: const TextStyle(fontSize: 16)),
-                        const SizedBox(height: 6),
-                        Text(card.collocationNote, style: const TextStyle(color: Color(0xFF0F766E), fontSize: 13)),
-                        IconButton(onPressed: () => VoiceService.instance.speak(card.frontEn), icon: const Icon(Icons.volume_up)),
-                      ],
+                      const Icon(Icons.check_circle_outline, size: 64, color: Colors.green),
+                      const SizedBox(height: 12),
+                      const Text('همه مرورهای امروز تمام شد!', style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
+                      const SizedBox(height: 8),
+                      const Text('برای یادگیری کارت‌های بیشتر، درس جدید بخوان یا مرور پیش‌دستانه را بزن.'),
+                      const SizedBox(height: 16),
+                      FilledButton.tonal(
+                        onPressed: () => _load(includeFuture: true),
+                        child: const Text('مرور پیش‌دستانه کل کارت‌ها'),
+                      ),
                     ],
                   ),
                 ),
               ),
-            ),
-            const SizedBox(height: 12),
-            if (!_showAnswer)
-              FilledButton(onPressed: () => setState(() => _showAnswer = true), child: const Text('نمایش پاسخ'))
-            else
+            ] else ...[
+              LinearProgressIndicator(
+                value: _initialQueueCount == 0 ? 0 : (_completedInSession / _initialQueueCount).clamp(0.0, 1.0),
+              ),
+              const SizedBox(height: 8),
               Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Expanded(child: OutlinedButton(onPressed: () => _rate(FsrsRating.again), child: Text('دوباره\n${FsrsEngine.previewInterval(card, FsrsRating.again)}', textAlign: TextAlign.center, style: const TextStyle(fontSize: 11.5)))),
-                  const SizedBox(width: 6),
-                  Expanded(child: OutlinedButton(onPressed: () => _rate(FsrsRating.hard), child: Text('سخت\n${FsrsEngine.previewInterval(card, FsrsRating.hard)}', textAlign: TextAlign.center, style: const TextStyle(fontSize: 11.5)))),
-                  const SizedBox(width: 6),
-                  Expanded(child: FilledButton(onPressed: () => _rate(FsrsRating.good), child: Text('خوب\n${FsrsEngine.previewInterval(card, FsrsRating.good)}', textAlign: TextAlign.center, style: const TextStyle(fontSize: 11.5)))),
-                  const SizedBox(width: 6),
-                  Expanded(child: FilledButton.tonal(onPressed: () => _rate(FsrsRating.easy), child: Text('آسان\n${FsrsEngine.previewInterval(card, FsrsRating.easy)}', textAlign: TextAlign.center, style: const TextStyle(fontSize: 11.5)))),
+                  Text('باقی‌مانده امروز: ${_queue.length} کارت', style: const TextStyle(fontWeight: FontWeight.bold)),
+                  IconButton(
+                    icon: Icon(_queue.first.isBookmarked ? Icons.star : Icons.star_border, color: Colors.amber[700]),
+                    onPressed: () async {
+                      final updated = _queue.first.copyWith(isBookmarked: !_queue.first.isBookmarked);
+                      await DbService.instance.upsertCard(updated);
+                      setState(() => _queue[0] = updated);
+                    },
+                  ),
                 ],
               ),
+              Expanded(
+                child: Card(
+                  elevation: 0,
+                  child: Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        if (_mode == ReviewMode.activeReverse) ...[
+                          Text('معادل انگلیسی را بگو یا در ذهن بساز:', style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant)),
+                          const SizedBox(height: 10),
+                          Text(_queue.first.backFa, textAlign: TextAlign.center, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+                        ] else if (_mode == ReviewMode.listening) ...[
+                          Text('گوش بده و معنی را حدس بزن:', style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant)),
+                          const SizedBox(height: 12),
+                          IconButton.filled(
+                            onPressed: () => VoiceService.instance.speak(_queue.first.frontEn),
+                            icon: const Icon(Icons.volume_up, size: 32),
+                          ),
+                        ] else if (_mode == ReviewMode.cloze) ...[
+                          EnText(_queue.first.clozeEn, textAlign: TextAlign.center, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                          const SizedBox(height: 12),
+                          Directionality(
+                            textDirection: TextDirection.ltr,
+                            child: TextField(controller: _clozeCtrl, decoration: const InputDecoration(border: OutlineInputBorder(), hintText: 'Missing word...')),
+                          ),
+                        ] else ...[
+                          EnText(_queue.first.frontEn, textAlign: TextAlign.center, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+                        ],
+                        if (_showAnswer) ...[
+                          const Divider(height: 28),
+                          EnText(_queue.first.frontEn, textAlign: TextAlign.center, style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: cs.primary)),
+                          const SizedBox(height: 6),
+                          Text(_queue.first.backFa, style: const TextStyle(fontSize: 16)),
+                          const SizedBox(height: 6),
+                          Text(_queue.first.collocationNote, style: TextStyle(color: cs.secondary, fontSize: 13)),
+                          IconButton(onPressed: () => VoiceService.instance.speak(_queue.first.frontEn), icon: const Icon(Icons.volume_up)),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              if (!_showAnswer)
+                FilledButton(onPressed: () => setState(() => _showAnswer = true), child: const Text('نمایش پاسخ'))
+              else
+                Row(
+                  children: [
+                    Expanded(child: OutlinedButton(onPressed: () => _rate(FsrsRating.again), child: Text('دوباره\n${FsrsEngine.previewInterval(_queue.first, FsrsRating.again)}', textAlign: TextAlign.center, style: const TextStyle(fontSize: 11.5)))),
+                    const SizedBox(width: 6),
+                    Expanded(child: OutlinedButton(onPressed: () => _rate(FsrsRating.hard), child: Text('سخت\n${FsrsEngine.previewInterval(_queue.first, FsrsRating.hard)}', textAlign: TextAlign.center, style: const TextStyle(fontSize: 11.5)))),
+                    const SizedBox(width: 6),
+                    Expanded(child: FilledButton(onPressed: () => _rate(FsrsRating.good), child: Text('خوب\n${FsrsEngine.previewInterval(_queue.first, FsrsRating.good)}', textAlign: TextAlign.center, style: const TextStyle(fontSize: 11.5)))),
+                    const SizedBox(width: 6),
+                    Expanded(child: FilledButton.tonal(onPressed: () => _rate(FsrsRating.easy), child: Text('آسان\n${FsrsEngine.previewInterval(_queue.first, FsrsRating.easy)}', textAlign: TextAlign.center, style: const TextStyle(fontSize: 11.5)))),
+                  ],
+                ),
+            ],
           ],
         ),
       ),

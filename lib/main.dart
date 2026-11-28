@@ -6,7 +6,7 @@ import 'screens/home_screen.dart';
 import 'screens/review_screen.dart';
 import 'screens/roleplay_screen.dart';
 import 'screens/calendar_analytics_screen.dart';
-import 'screens/profile_screen.dart';
+import 'screens/dictionary_tools_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -30,15 +30,17 @@ class EnglishMentorApp extends StatelessWidget {
           themeMode: themeMode,
           theme: ThemeData(
             useMaterial3: true,
-            brightness: Brightness.light,
-            colorSchemeSeed: const Color(0xFF1D4ED8),
-            scaffoldBackgroundColor: const Color(0xFFF8FAFC),
+            colorScheme: ColorScheme.fromSeed(
+              seedColor: const Color(0xFF1D4ED8),
+              brightness: Brightness.light,
+            ),
           ),
           darkTheme: ThemeData(
             useMaterial3: true,
-            brightness: Brightness.dark,
-            colorSchemeSeed: const Color(0xFF3B82F6),
-            scaffoldBackgroundColor: const Color(0xFF0F172A),
+            colorScheme: ColorScheme.fromSeed(
+              seedColor: const Color(0xFF3B82F6),
+              brightness: Brightness.dark,
+            ),
           ),
           builder: (context, child) {
             final mq = MediaQuery.of(context);
@@ -73,7 +75,7 @@ class _MainShellState extends State<MainShell> {
     ReviewScreen(),
     RoleplayScreen(),
     CalendarAnalyticsScreen(),
-    ProfileScreen(),
+    DictionaryToolsScreen(),
   ];
 
   @override
@@ -93,8 +95,8 @@ class _MainShellState extends State<MainShell> {
                       NavigationRailDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: Text('امروز')),
                       NavigationRailDestination(icon: Icon(Icons.style_outlined), selectedIcon: Icon(Icons.style), label: Text('مرور FSRS')),
                       NavigationRailDestination(icon: Icon(Icons.record_voice_over_outlined), selectedIcon: Icon(Icons.record_voice_over), label: Text('شبیه‌ساز')),
-                      NavigationRailDestination(icon: Icon(Icons.calendar_month_outlined), selectedIcon: Icon(Icons.calendar_month), label: Text('نمودار ۳۰ روزه')),
-                      NavigationRailDestination(icon: Icon(Icons.insights_outlined), selectedIcon: Icon(Icons.insights), label: Text('دیکشنری و مرجع')),
+                      NavigationRailDestination(icon: Icon(Icons.calendar_month_outlined), selectedIcon: Icon(Icons.calendar_month), label: Text('تحلیل ماهانه')),
+                      NavigationRailDestination(icon: Icon(Icons.menu_book_outlined), selectedIcon: Icon(Icons.menu_book), label: Text('دیکشنری')),
                     ],
                   ),
                   const VerticalDivider(width: 1),
@@ -113,7 +115,7 @@ class _MainShellState extends State<MainShell> {
                 NavigationDestination(icon: Icon(Icons.style_outlined), selectedIcon: Icon(Icons.style), label: 'مرور'),
                 NavigationDestination(icon: Icon(Icons.record_voice_over_outlined), selectedIcon: Icon(Icons.record_voice_over), label: 'شبیه‌ساز'),
                 NavigationDestination(icon: Icon(Icons.calendar_month_outlined), selectedIcon: Icon(Icons.calendar_month), label: 'تقویم'),
-                NavigationDestination(icon: Icon(Icons.insights_outlined), selectedIcon: Icon(Icons.insights), label: 'دیکشنری'),
+                NavigationDestination(icon: Icon(Icons.menu_book_outlined), selectedIcon: Icon(Icons.menu_book), label: 'دیکشنری'),
               ],
             ),
     );

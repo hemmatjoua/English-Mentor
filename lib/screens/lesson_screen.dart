@@ -11,7 +11,6 @@ import '../widgets/bidi_text.dart';
 
 class LessonScreen extends StatefulWidget {
   final LessonItem lesson;
-
   const LessonScreen({super.key, required this.lesson});
 
   @override
@@ -21,33 +20,35 @@ class LessonScreen extends StatefulWidget {
 class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderStateMixin {
   late TabController _tabs;
   String _accent = VoiceService.instance.accentLocale;
+  double _speedMult = VoiceService.instance.speedMultiplier;
 
-  // Speaking tab state
   bool _recordingSample = false;
   bool _hasRecordedSample = false;
   bool _listeningStt = false;
   String _spokenText = '';
+  int _speakIdx = 0;
 
-  // Writing tab state
+  int _puzzleIdx = 0;
   final List<String> _selectedPuzzle = [];
   late List<String> _availablePuzzle;
   bool? _puzzleCorrect;
+
   int _dictIdx = 0;
   final TextEditingController _dictCtrl = TextEditingController();
   ErrorFeedback? _dictFeedback;
 
-  // Gate exam state
-  final Map<int, int> _examAnswers = {};
   final TextEditingController _noteCtrl = TextEditingController();
+  final Map<int, int> _examAnswers = {};
+  bool? _examPassed;
+
   int _elapsedSeconds = 0;
   Timer? _focusTimer;
-  bool? _examPassed;
 
   @override
   void initState() {
     super.initState();
-    _tabs = TabController(length: 4, vsync: this);
-    _availablePuzzle = List<String>.from(widget.lesson.puzzleWords)..shuffle();
+    _tabs = TabController(length: 6, vsync: this);
+    _availablePuzzle = List<String>.from(widget.lesson.puzzleSets[0])..shuffle();
     _focusTimer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) setState(() => _elapsedSeconds++);
     });
@@ -58,10 +59,10 @@ class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderSt
 
   @override
   void dispose() {
-    _tabs.dispose();
     _focusTimer?.cancel();
-    _noteCtrl.dispose();
+    _tabs.dispose();
     _dictCtrl.dispose();
+    _noteCtrl.dispose();
     VoiceService.instance.stopAll();
     super.dispose();
   }
@@ -99,24 +100,38 @@ class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderSt
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Expanded(
-                          child: EnText('${info.word}  ${info.ipa}',
-                              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                          child: EnText(
+                            '${info.word}  ${_accent == "en-GB" ? info.ipaUk : info.ipaUs}',
+                            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                          ),
                         ),
                         IconButton(
                           onPressed: () => VoiceService.instance.speak(info.word),
-                          icon: const Icon(Icons.volume_up, color: Color(0xFF1D4ED8)),
+                          icon: const Icon(Icons.volume_up),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 8),
-                    Text('معنی در جمله: ${info.persianMeaning}',
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
                     const SizedBox(height: 6),
-                    Text('تفاوت و نکته: ${info.nuanceNote}',
-                        style: const TextStyle(fontSize: 14, color: Color(0xFF334155))),
+                    Text('معنی: ${info.persianMeaning}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 6),
+                    Text('نکته: ${info.nuanceNote}', style: const TextStyle(fontSize: 14)),
                     const SizedBox(height: 10),
                     EnText(info.exampleEn, style: const TextStyle(fontWeight: FontWeight.w600)),
-                    Text(info.exampleFa, style: const TextStyle(color: Color(0xFF64748B))),
+                    Text(info.exampleFa, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+                    const SizedBox(height: 10),
+                    FilledButton.tonalIcon(
+                      onPressed: () async {
+                        await DbService.instance.addCustomWordToFsrs(info);
+                        if (mounted) {
+                          Navigator.pop(context);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text('کلمه ${info.word} به صف مرور FSRS اضافه شد.')),
+                          );
+                        }
+                      },
+                      icon: const Icon(Icons.add),
+                      label: const Text('افزودن به مرور FSRS'),
+                    ),
                   ],
                 ),
         ),
@@ -126,21 +141,22 @@ class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderSt
 
   @override
   Widget build(BuildContext context) {
+    final timerStr = '${(_elapsedSeconds ~/ 60).toString().padLeft(2, '0')}:${(_elapsedSeconds % 60).toString().padLeft(2, '0')}';
+
     return Scaffold(
       appBar: AppBar(
-        title: Text('${widget.lesson.titleFa} (${(_elapsedSeconds ~/ 60).toString().padLeft(2, '0')}:${(_elapsedSeconds % 60).toString().padLeft(2, '0')})'),
+        title: Text('${widget.lesson.titleFa} ($timerStr)', style: const TextStyle(fontSize: 15.5)),
         actions: [
           PopupMenuButton<String>(
-            icon: const Icon(Icons.language),
+            tooltip: 'تغییر لهجه و متن',
+            icon: Text(_accent == 'en-GB' ? 'UK' : 'US', style: const TextStyle(fontWeight: FontWeight.bold)),
             onSelected: (loc) async {
               await VoiceService.instance.setAccent(loc);
               setState(() => _accent = loc);
             },
             itemBuilder: (_) => const [
-              PopupMenuItem(value: 'en-US', child: Text('آمریکایی (US)')),
-              PopupMenuItem(value: 'en-GB', child: Text('بریتانیایی (UK)')),
-              PopupMenuItem(value: 'en-AU', child: Text('استرالیایی (AU)')),
-              PopupMenuItem(value: 'en-IN', child: Text('هندی (IN)')),
+              PopupMenuItem(value: 'en-US', child: Text('آمریکایی (US) + متن US')),
+              PopupMenuItem(value: 'en-GB', child: Text('بریتانیایی (UK) + متن UK')),
             ],
           ),
         ],
@@ -148,41 +164,144 @@ class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderSt
           controller: _tabs,
           isScrollable: true,
           tabs: const [
-            Tab(text: '۱. شنیداری و دیداری'),
-            Tab(text: '۲. گفتاری و مقایسه'),
-            Tab(text: '۳. نوشتاری و دیکته'),
-            Tab(text: '۴. آزمون پایان درس'),
+            Tab(text: '۱. واژگان پایه'),
+            Tab(text: '۲. گرامر ساده'),
+            Tab(text: '۳. مکالمه و داستان'),
+            Tab(text: '۴. گفتاری'),
+            Tab(text: '۵. نوشتاری و دیکته'),
+            Tab(text: '۶. آزمون درس'),
           ],
         ),
       ),
-      body: TabBarView(
-        controller: _tabs,
+      body: Column(
         children: [
-          _buildListeningReadingTab(),
-          _buildSpeakingTab(),
-          _buildWritingTab(),
-          _buildGateExamTab(),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+            child: Row(
+              children: [
+                const Text('سرعت:', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: SegmentedButton<double>(
+                      segments: const [
+                        ButtonSegment(value: 0.6, label: Text('0.6x')),
+                        ButtonSegment(value: 0.8, label: Text('0.8x')),
+                        ButtonSegment(value: 1.0, label: Text('1.0x')),
+                        ButtonSegment(value: 1.2, label: Text('1.2x')),
+                      ],
+                      selected: {_speedMult},
+                      onSelectionChanged: (s) async {
+                        await VoiceService.instance.setSpeedMultiplier(s.first);
+                        setState(() => _speedMult = s.first);
+                      },
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: TabBarView(
+              controller: _tabs,
+              children: [
+                _buildVocabTab(),
+                _buildGrammarTab(),
+                _buildDialogueStoryTab(),
+                _buildSpeakingTab(),
+                _buildWritingTab(),
+                _buildGateExamTab(),
+              ],
+            ),
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildListeningReadingTab() {
-    final reg = widget.lesson.registerVariant;
+  Widget _buildVocabTab() {
     return ListView(
       padding: Responsive.pagePadding(context),
       children: [
-        Text('لهجه فعال: ${_accent.split('-').last} • روی هر کلمه انگلیسی بزن تا دیکشنری لمسی باز شود',
-            style: const TextStyle(fontSize: 13, color: Color(0xFF475569))),
-        const SizedBox(height: 12),
-        const Text('مکالمه کامل درس', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+        const Text('گام اول: پیش‌زمینه واژگان (قبل از مکالمه)', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
         const SizedBox(height: 8),
-        ...widget.lesson.lines.map((line) {
-          final words = line.en.split(' ');
+        ...widget.lesson.vocabPreview.map((v) {
+          final txt = _accent == 'en-GB' ? v.enUk : v.enUs;
           return Card(
             elevation: 0,
             margin: const EdgeInsets.only(bottom: 10),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: Color(0xFFE2E8F0))),
+            child: ListTile(
+              title: EnText(txt, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16.5)),
+              subtitle: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(v.fa, style: const TextStyle(fontWeight: FontWeight.w600)),
+                  Text(v.tipFa, style: TextStyle(fontSize: 12.5, color: Theme.of(context).colorScheme.primary)),
+                ],
+              ),
+              trailing: IconButton(
+                icon: const Icon(Icons.volume_up),
+                onPressed: () => VoiceService.instance.speak(txt),
+              ),
+            ),
+          );
+        }),
+        const SizedBox(height: 12),
+        FilledButton(onPressed: () => _tabs.animateTo(1), child: const Text('ادامه به گرامر ساده')),
+      ],
+    );
+  }
+
+  Widget _buildGrammarTab() {
+    return ListView(
+      padding: Responsive.pagePadding(context),
+      children: [
+        Text(widget.lesson.grammarTitleFa, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 10),
+        Card(
+          elevation: 0,
+          color: Theme.of(context).colorScheme.primaryContainer,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(widget.lesson.grammarExplainFa,
+                    style: TextStyle(fontSize: 15.5, color: Theme.of(context).colorScheme.onPrimaryContainer)),
+                const SizedBox(height: 14),
+                EnText(widget.lesson.grammarExampleEn,
+                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.onPrimaryContainer)),
+                const SizedBox(height: 8),
+                FilledButton.tonalIcon(
+                  onPressed: () => VoiceService.instance.speak(widget.lesson.grammarExampleEn),
+                  icon: const Icon(Icons.volume_up),
+                  label: const Text('شنیدن مثال'),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        FilledButton(onPressed: () => _tabs.animateTo(2), child: const Text('حالا آماده‌ای! برو به مکالمه و داستان')),
+      ],
+    );
+  }
+
+  Widget _buildDialogueStoryTab() {
+    final storyList = _accent == 'en-GB' ? widget.lesson.storyEnUk : widget.lesson.storyEnUs;
+    final reg = widget.lesson.registerVariant;
+
+    return ListView(
+      padding: Responsive.pagePadding(context),
+      children: [
+        const Text('روی هر کلمه انگلیسی بزن تا دیکشنری لمسی باز شود:', style: TextStyle(fontSize: 13)),
+        const SizedBox(height: 8),
+        ...widget.lesson.lines.map((line) {
+          final txt = line.textForAccent(_accent);
+          return Card(
+            elevation: 0,
+            margin: const EdgeInsets.only(bottom: 10),
             child: Padding(
               padding: const EdgeInsets.all(14),
               child: Column(
@@ -191,148 +310,111 @@ class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderSt
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(line.speaker, style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF1D4ED8))),
-                      Row(
-                        children: [
-                          TextButton(
-                            onPressed: () => VoiceService.instance.speak(line.en, overrideRate: 0.30),
-                            child: const Text('آهسته 0.7x', style: TextStyle(fontSize: 12)),
-                          ),
-                          IconButton(
-                            icon: const Icon(Icons.volume_up_outlined),
-                            onPressed: () => VoiceService.instance.speak(line.en),
-                          ),
-                        ],
-                      ),
+                      Text(line.speaker, style: TextStyle(fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.primary)),
+                      IconButton(icon: const Icon(Icons.volume_up_outlined), onPressed: () => VoiceService.instance.speak(txt)),
                     ],
                   ),
                   Directionality(
                     textDirection: TextDirection.ltr,
                     child: RichText(
                       text: TextSpan(
-                        style: const TextStyle(fontSize: 16.5, color: Color(0xFF0F172A), height: 1.5),
-                        children: words.map((w) {
+                        style: TextStyle(fontSize: 16.5, color: Theme.of(context).colorScheme.onSurface, height: 1.5),
+                        children: txt.split(' ').map((w) {
                           return TextSpan(text: '$w ', recognizer: TapGestureRecognizer()..onTap = () => _showTouchDictionary(w));
                         }).toList(),
                       ),
                     ),
                   ),
                   const SizedBox(height: 6),
-                  Text(line.fa, style: const TextStyle(color: Color(0xFF475569))),
-                  if (line.connectedSpeechTip != null) ...[
-                    const SizedBox(height: 6),
-                    Text('نکته گفتار متصل: ${line.connectedSpeechTip}', style: const TextStyle(fontSize: 12.5, color: Color(0xFF0F766E))),
-                  ],
+                  Text(line.fa, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
                 ],
               ),
             ),
           );
         }),
-        const SizedBox(height: 16),
-        const Text('داستان کوتاه شنیداری و خواندنی', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 14),
+        const Text('داستان کوتاه و مرور صوتی آرام قبل از خواب', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.bold)),
         const SizedBox(height: 8),
         Card(
           elevation: 0,
-          color: const Color(0xFFF8FAFC),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: Color(0xFFE2E8F0))),
           child: Padding(
             padding: const EdgeInsets.all(14),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                FilledButton.tonalIcon(
-                  onPressed: () => VoiceService.instance.speak(widget.lesson.storySentencesEn.join(' ')),
-                  icon: const Icon(Icons.play_arrow),
-                  label: const Text('پخش کل داستان'),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    FilledButton.tonalIcon(
+                      onPressed: () => VoiceService.instance.speak(storyList.join(' ')),
+                      icon: const Icon(Icons.play_arrow),
+                      label: const Text('پخش داستان'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: () => VoiceService.instance.speak(storyList.join(' ... '), overrideMultiplier: 0.7),
+                      icon: const Icon(Icons.bedtime_outlined),
+                      label: const Text('مرور آرام قبل خواب'),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 10),
-                ...List.generate(widget.lesson.storySentencesEn.length, (i) {
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        EnText(widget.lesson.storySentencesEn[i], style: const TextStyle(fontWeight: FontWeight.w500)),
-                        Text(widget.lesson.storySentencesFa[i], style: const TextStyle(fontSize: 13, color: Color(0xFF64748B))),
-                      ],
-                    ),
-                  );
-                }),
+                ...List.generate(storyList.length, (i) => Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          EnText(storyList[i], style: const TextStyle(fontWeight: FontWeight.w500)),
+                          Text(widget.lesson.storyFa[i], style: TextStyle(fontSize: 13, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+                        ],
+                      ),
+                    )),
               ],
             ),
           ),
         ),
-        const SizedBox(height: 16),
-        const Text('مقایسه لحن (رسمی / روزمره / خودمونی)', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
-        const SizedBox(height: 8),
+        const SizedBox(height: 12),
         Card(
           elevation: 0,
-          color: const Color(0xFFEFF6FF),
           child: Padding(
             padding: const EdgeInsets.all(14),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(reg.meaningFa, style: const TextStyle(fontWeight: FontWeight.bold)),
-                const SizedBox(height: 8),
-                const Text('رسمی (ایمیل/استاد):', style: TextStyle(fontSize: 12.5, color: Color(0xFF475569))),
-                EnText(reg.formalEn, style: const TextStyle(fontWeight: FontWeight.w600)),
                 const SizedBox(height: 6),
-                const Text('روزمره استاندارد:', style: TextStyle(fontSize: 12.5, color: Color(0xFF475569))),
-                EnText(reg.neutralEn, style: const TextStyle(fontWeight: FontWeight.w600)),
-                const SizedBox(height: 6),
-                const Text('محاوره‌ای و خودمونی:', style: TextStyle(fontSize: 12.5, color: Color(0xFF475569))),
-                EnText(reg.casualEn, style: const TextStyle(fontWeight: FontWeight.w600, color: Color(0xFF0F766E))),
+                EnText('Formal: ${reg.formalEn}'),
+                EnText('Neutral: ${reg.neutralEn}'),
+                EnText('Casual: ${reg.casualEn}'),
               ],
             ),
           ),
         ),
-        const SizedBox(height: 16),
         const SizedBox(height: 12),
-        const Text('دفترچه یادداشت شخصی این درس', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-        const SizedBox(height: 8),
-        TextField(
-          controller: _noteCtrl,
-          maxLines: 2,
-          decoration: const InputDecoration(border: OutlineInputBorder(), hintText: 'نکته یا مثال شخصی خودت را اینجا بنویس...'),
-        ),
-        const SizedBox(height: 6),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton(
-            onPressed: () async {
-              await DbService.instance.saveLessonNote(widget.lesson.id, _noteCtrl.text);
-              if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('یادداشت ذخیره شد.')));
-            },
-            child: const Text('ذخیره یادداشت'),
-          ),
-        ),
-        const SizedBox(height: 10),
-        FilledButton(onPressed: () => _tabs.animateTo(1), child: const Text('ادامه به بخش گفتاری')),
+        FilledButton(onPressed: () => _tabs.animateTo(3), child: const Text('ادامه به بخش گفتاری')),
       ],
     );
   }
 
   Widget _buildSpeakingTab() {
-    final target = widget.lesson.lines[1].en;
-    final tWords = target.toLowerCase().replaceAll(RegExp(r"[^a-z0-9\s']"), '').split(RegExp(r'\s+'));
-    final sWords = _spokenText.toLowerCase().replaceAll(RegExp(r"[^a-z0-9\s']"), '').split(RegExp(r'\s+')).toSet();
+    final targets = widget.lesson.lines.take(4).map((l) => l.textForAccent(_accent)).toList();
+    final target = targets[_speakIdx % targets.length];
+    final sim = _spokenText.isEmpty ? 0 : ErrorAnalyzer.phoneticSimilarity(target, _spokenText);
 
     return ListView(
       padding: Responsive.pagePadding(context),
       children: [
-        const Text('مقایسه مستقیم صدای خودت با گوینده اصلی', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+        Text('تمرین گفتاری (${_speakIdx + 1} از ${targets.length})', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
         const SizedBox(height: 10),
         EnText(target, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
         const SizedBox(height: 12),
         Wrap(
-          spacing: 10,
-          runSpacing: 10,
+          spacing: 8,
+          runSpacing: 8,
           children: [
             FilledButton.tonalIcon(
               onPressed: () => VoiceService.instance.speak(target),
               icon: const Icon(Icons.volume_up),
-              label: const Text('۱. شنیدن گوینده اصلی'),
+              label: const Text('۱. گوینده'),
             ),
             ElevatedButton.icon(
               onPressed: () async {
@@ -358,9 +440,7 @@ class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderSt
               ),
           ],
         ),
-        const Divider(height: 32),
-        const Text('تشخیص گفتار و امتیاز کلمه‌به‌کلمه', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
-        const SizedBox(height: 10),
+        const Divider(height: 28),
         FilledButton.icon(
           onPressed: () async {
             if (_listeningStt) {
@@ -379,48 +459,50 @@ class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderSt
             }
           },
           icon: Icon(_listeningStt ? Icons.stop : Icons.mic),
-          label: Text(_listeningStt ? 'توقف شنود' : 'شروع تشخیص تلفظ'),
+          label: Text(_listeningStt ? 'توقف شنود' : 'شروع تشخیص تلفظ (با مقایسه آوایی)'),
         ),
         if (_spokenText.isNotEmpty) ...[
           const SizedBox(height: 12),
-          Directionality(
-            textDirection: TextDirection.ltr,
-            child: Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: tWords.map((w) {
-                final ok = sWords.contains(w);
-                return Chip(
-                  backgroundColor: ok ? const Color(0xFFDCFCE7) : const Color(0xFFFEE2E2),
-                  label: Text(w, style: TextStyle(color: ok ? const Color(0xFF166534) : const Color(0xFF991B1B))),
-                );
-              }).toList(),
-            ),
-          ),
+          EnText('Heard: $_spokenText', style: const TextStyle(fontWeight: FontWeight.w600)),
+          const SizedBox(height: 6),
+          Text('میزان شباهت آوایی: $sim٪',
+              style: TextStyle(fontWeight: FontWeight.bold, color: sim >= 70 ? Colors.green : Colors.orange)),
         ],
-        const SizedBox(height: 20),
-        FilledButton(onPressed: () => _tabs.animateTo(2), child: const Text('ادامه به بخش نوشتاری')),
+        const SizedBox(height: 16),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            TextButton(
+              onPressed: () => setState(() {
+                _speakIdx = (_speakIdx + 1) % targets.length;
+                _spokenText = '';
+              }),
+              child: const Text('جمله گفتاری بعدی'),
+            ),
+            FilledButton(onPressed: () => _tabs.animateTo(4), child: const Text('ادامه به بخش نوشتاری')),
+          ],
+        ),
       ],
     );
   }
 
   Widget _buildWritingTab() {
+    final cs = Theme.of(context).colorScheme;
     final dictSentence = widget.lesson.dictationSentences[_dictIdx % widget.lesson.dictationSentences.length];
 
     return ListView(
       padding: Responsive.pagePadding(context),
       children: [
-        const Text('۱. جمله‌سازی پازلی (Word Bank)', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
-        const SizedBox(height: 6),
-        Text(widget.lesson.puzzlePromptFa),
+        Text('۱. پازل جمله (${_puzzleIdx + 1} از ${widget.lesson.puzzleSets.length})',
+            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
         const SizedBox(height: 10),
         Container(
           constraints: const BoxConstraints(minHeight: 54),
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: cs.surfaceContainerHighest,
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: const Color(0xFFCBD5E1)),
+            border: Border.all(color: cs.outlineVariant),
           ),
           child: Directionality(
             textDirection: TextDirection.ltr,
@@ -430,12 +512,10 @@ class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderSt
               children: _selectedPuzzle.asMap().entries.map((e) {
                 return ActionChip(
                   label: Text(e.value),
-                  onPressed: () {
-                    setState(() {
-                      _availablePuzzle.add(_selectedPuzzle.removeAt(e.key));
-                      _puzzleCorrect = null;
-                    });
-                  },
+                  onPressed: () => setState(() {
+                    _availablePuzzle.add(_selectedPuzzle.removeAt(e.key));
+                    _puzzleCorrect = null;
+                  }),
                 );
               }).toList(),
             ),
@@ -449,35 +529,41 @@ class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderSt
             runSpacing: 6,
             children: _availablePuzzle.asMap().entries.map((e) {
               return ActionChip(
-                backgroundColor: const Color(0xFFEFF6FF),
                 label: Text(e.value),
-                onPressed: () {
-                  setState(() {
-                    _selectedPuzzle.add(_availablePuzzle.removeAt(e.key));
-                  });
-                },
+                onPressed: () => setState(() => _selectedPuzzle.add(_availablePuzzle.removeAt(e.key))),
               );
             }).toList(),
           ),
         ),
         const SizedBox(height: 10),
-        FilledButton.tonal(
-          onPressed: () {
-            final built = _selectedPuzzle.join(' ').trim();
-            setState(() => _puzzleCorrect = built == widget.lesson.puzzleAnswerEn);
-          },
-          child: const Text('بررسی جمله پازلی'),
+        Row(
+          children: [
+            FilledButton.tonal(
+              onPressed: () {
+                final built = _selectedPuzzle.join(' ').trim();
+                setState(() => _puzzleCorrect = built == widget.lesson.puzzleAnswers[_puzzleIdx]);
+              },
+              child: const Text('بررسی'),
+            ),
+            const SizedBox(width: 10),
+            TextButton(
+              onPressed: () => setState(() {
+                _puzzleIdx = (_puzzleIdx + 1) % widget.lesson.puzzleSets.length;
+                _selectedPuzzle.clear();
+                _availablePuzzle = List<String>.from(widget.lesson.puzzleSets[_puzzleIdx])..shuffle();
+                _puzzleCorrect = null;
+              }),
+              child: const Text('پازل بعدی'),
+            ),
+          ],
         ),
         if (_puzzleCorrect != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Text(
-              _puzzleCorrect! ? 'آفرین! ترتیب جمله کاملاً درست است.' : 'نزدیک بود؛ به ترتیب استاندارد انگلیسی دقت کن.',
-              style: TextStyle(color: _puzzleCorrect! ? const Color(0xFF15803D) : const Color(0xFFB91C1C), fontWeight: FontWeight.bold),
-            ),
+          Text(
+            _puzzleCorrect! ? 'آفرین! کاملاً درست است.' : 'شکل درست: ${widget.lesson.puzzleAnswers[_puzzleIdx]}',
+            style: TextStyle(color: _puzzleCorrect! ? Colors.green : cs.error, fontWeight: FontWeight.bold),
           ),
-        const Divider(height: 32),
-        Text('۲. دیکته شنیداری (جمله ${_dictIdx + 1} از ${widget.lesson.dictationSentences.length})',
+        const Divider(height: 28),
+        Text('۲. دیکته دقیق کلمه‌به‌کلمه (${_dictIdx + 1} از ${widget.lesson.dictationSentences.length})',
             style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
         const SizedBox(height: 8),
         Row(
@@ -485,18 +571,16 @@ class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderSt
             FilledButton.tonalIcon(
               onPressed: () => VoiceService.instance.speak(dictSentence),
               icon: const Icon(Icons.hearing),
-              label: const Text('پخش صوت دیکته'),
+              label: const Text('پخش صوت'),
             ),
             const SizedBox(width: 8),
             TextButton(
-              onPressed: () {
-                setState(() {
-                  _dictIdx = (_dictIdx + 1) % widget.lesson.dictationSentences.length;
-                  _dictCtrl.clear();
-                  _dictFeedback = null;
-                });
-              },
-              child: const Text('جمله بعدی'),
+              onPressed: () => setState(() {
+                _dictIdx = (_dictIdx + 1) % widget.lesson.dictationSentences.length;
+                _dictCtrl.clear();
+                _dictFeedback = null;
+              }),
+              child: const Text('دیکته بعدی'),
             ),
           ],
         ),
@@ -517,16 +601,53 @@ class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderSt
             }
             setState(() => _dictFeedback = fb);
           },
-          child: const Text('تحلیل خطا'),
+          child: const Text('بررسی کلمه‌به‌کلمه'),
         ),
-        if (_dictFeedback != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 10),
-            child: Text('${_dictFeedback!.category}: ${_dictFeedback!.explanationFa} ${_dictFeedback!.naturalAlternativeEn}',
-                style: TextStyle(color: _dictFeedback!.hasError ? const Color(0xFFB91C1C) : const Color(0xFF15803D))),
+        if (_dictFeedback != null) ...[
+          const SizedBox(height: 10),
+          Text(_dictFeedback!.explanationFa, style: const TextStyle(fontWeight: FontWeight.w600)),
+          if (_dictFeedback!.diffTokens.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Directionality(
+                textDirection: TextDirection.ltr,
+                child: Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: _dictFeedback!.diffTokens.map((t) {
+                    final color = switch (t.state) {
+                      WordDiffState.match => Colors.green,
+                      WordDiffState.wrong => Colors.red,
+                      WordDiffState.missing => Colors.orange,
+                    };
+                    return Chip(label: Text(t.word, style: TextStyle(color: color, fontWeight: FontWeight.bold)));
+                  }).toList(),
+                ),
+              ),
+            ),
+          if (_dictFeedback!.naturalAlternativeEn.isNotEmpty)
+            EnText('Correct: ${_dictFeedback!.naturalAlternativeEn}',
+                style: TextStyle(fontWeight: FontWeight.bold, color: cs.primary)),
+        ],
+        const Divider(height: 28),
+        const Text('۳. دفترچه یادداشت شخصی این درس', style: TextStyle(fontWeight: FontWeight.bold)),
+        const SizedBox(height: 8),
+        TextField(
+          controller: _noteCtrl,
+          maxLines: 2,
+          decoration: const InputDecoration(border: OutlineInputBorder(), hintText: 'یادداشت خودت را بنویس...'),
+        ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton(
+            onPressed: () async {
+              await DbService.instance.saveLessonNote(widget.lesson.id, _noteCtrl.text);
+              if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('یادداشت ذخیره شد.')));
+            },
+            child: const Text('ذخیره یادداشت'),
           ),
-        const SizedBox(height: 20),
-        FilledButton(onPressed: () => _tabs.animateTo(3), child: const Text('ورود به آزمون پایان درس')),
+        ),
+        FilledButton(onPressed: () => _tabs.animateTo(5), child: const Text('ورود به آزمون ۵ سؤالی درس')),
       ],
     );
   }
@@ -536,10 +657,8 @@ class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderSt
     return ListView(
       padding: Responsive.pagePadding(context),
       children: [
-        const Text('آزمون کوتاه پایان درس (برای بازشدن درس بعدی)', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
-        const SizedBox(height: 6),
-        const Text('در صورت خطا هیچ قلبی کم نمی‌شود و بلافاصله می‌توانید دوباره امتحان دهید.', style: TextStyle(fontSize: 13, color: Color(0xFF475569))),
-        const SizedBox(height: 14),
+        const Text('آزمون ۵ سؤالی پایان درس (قبولی = بازشدن درس بعد)', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 12),
         ...List.generate(questions.length, (qIdx) {
           final q = questions[qIdx];
           return Card(
@@ -551,12 +670,17 @@ class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderSt
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text('سؤال ${qIdx + 1}: ${q.promptFa}', style: const TextStyle(fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 6),
-                  ...List.generate(q.optionsEn.length, (optIdx) {
+                  if (q.audioEn != null)
+                    TextButton.icon(
+                      onPressed: () => VoiceService.instance.speak(q.audioEn!),
+                      icon: const Icon(Icons.volume_up),
+                      label: const Text('پخش صوت'),
+                    ),
+                  ...List.generate(q.options.length, (optIdx) {
                     return RadioListTile<int>(
                       value: optIdx,
                       groupValue: _examAnswers[qIdx],
-                      title: EnText(q.optionsEn[optIdx]),
+                      title: Text(q.options[optIdx]),
                       onChanged: (v) => setState(() => _examAnswers[qIdx] = v!),
                     );
                   }),
@@ -571,36 +695,36 @@ class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderSt
             for (int i = 0; i < questions.length; i++) {
               if (_examAnswers[i] == questions[i].correctIndex) score++;
             }
-            final passed = score >= questions.length;
+            final passed = score >= 4;
             if (passed) {
               await DbService.instance.markLessonCompleted(widget.lesson.id, score);
-              await DbService.instance.logTodayActivity(20);
-              final nextOrder = widget.lesson.order;
-              if (nextOrder < CurriculumData.lessons.length) {
-                await DbService.instance.feedLessonCardsToFsrs(CurriculumData.lessons[nextOrder]);
-              }
+              final mins = (_elapsedSeconds ~/ 60).clamp(10, 45);
+              await DbService.instance.logTodayActivity(mins);
+              await DbService.instance.feedLessonCardsToFsrs(widget.lesson);
             }
             setState(() => _examPassed = passed);
           },
-          child: const Text('ثبت آزمون و تکمیل درس'),
+          child: const Text('ثبت آزمون و بازکردن درس بعدی'),
         ),
         if (_examPassed == true) ...[
           const SizedBox(height: 12),
-          const Text('تبریک! آزمون با موفقیت قبول شد و درس بعدی باز شد.',
-              style: TextStyle(color: Color(0xFF15803D), fontWeight: FontWeight.bold)),
-          const SizedBox(height: 8),
+          const Text('تبریک! قبول شدی و کلمات این درس به مرور FSRS اضافه شدند.',
+              style: TextStyle(color: Colors.green, fontWeight: FontWeight.bold)),
           if (widget.lesson.order < CurriculumData.lessons.length)
-            FilledButton.tonal(
-              onPressed: () {
-                final nextLesson = CurriculumData.lessons[widget.lesson.order];
-                Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => LessonScreen(lesson: nextLesson)));
-              },
-              child: const Text('رفتن به درس بعدی'),
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: FilledButton.tonal(
+                onPressed: () {
+                  final next = CurriculumData.lessons[widget.lesson.order];
+                  Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => LessonScreen(lesson: next)));
+                },
+                child: const Text('رفتن به درس بعدی'),
+              ),
             ),
         ] else if (_examPassed == false) ...[
           const SizedBox(height: 12),
-          const Text('یکی از پاسخ‌ها اشتباه بود؛ گزینه‌ها را مرور کن و دوباره بزن.',
-              style: TextStyle(color: Color(0xFFB91C1C), fontWeight: FontWeight.bold)),
+          Text('حداقل ۴ پاسخ درست از ۵ نیاز است؛ گزینه‌ها را دوباره بررسی کن.',
+              style: TextStyle(color: Theme.of(context).colorScheme.error, fontWeight: FontWeight.bold)),
         ],
       ],
     );

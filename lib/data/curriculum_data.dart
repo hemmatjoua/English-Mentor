@@ -1,335 +1,343 @@
 import '../models/lesson_models.dart';
 
+class MinimalPairItem {
+  final String categoryFa;
+  final String a;
+  final String b;
+  final String ipaA;
+  final String ipaB;
+  final String tipFa;
+
+  const MinimalPairItem({
+    required this.categoryFa,
+    required this.a,
+    required this.b,
+    required this.ipaA,
+    required this.ipaB,
+    required this.tipFa,
+  });
+}
+
+class PhonicRule {
+  final String pattern;
+  final String soundFa;
+  final String examplesEn;
+  final String noteFa;
+
+  const PhonicRule({
+    required this.pattern,
+    required this.soundFa,
+    required this.examplesEn,
+    required this.noteFa,
+  });
+}
+
 class CurriculumData {
-  static final Map<String, WordInfo> dictionary = {
-    'gonna': const WordInfo(
-      word: 'gonna', ipa: '/ˈɡʌnə/', persianMeaning: 'قصد دارم / می‌خواهم (محاوره‌ای)',
-      nuanceNote: 'شکل گفتاری going to در مکالمه؛ در ایمیل رسمی ننویسید.',
-      exampleEn: 'What are you gonna get?', exampleFa: 'چی قراره بگیری؟',
-    ),
-    'grab': const WordInfo(
-      word: 'grab', ipa: '/ɡræb/', persianMeaning: 'سریع گرفتن / خوردن',
-      nuanceNote: 'بسیار طبیعی‌تر از buy در سفارش کافه و غذا.',
-      exampleEn: "Let's grab a coffee.", exampleFa: 'بیا یه قهوه بگیریم.',
-    ),
-    'iced': const WordInfo(
-      word: 'iced', ipa: '/aɪst/', persianMeaning: 'یخ‌دار',
-      nuanceNote: 'برای نوشیدنی‌های سرد به جای cold می‌گوییم iced.',
-      exampleEn: 'An iced latte, please.', exampleFa: 'لطفاً یک لاته یخ‌دار.',
-    ),
-    'campus': const WordInfo(
-      word: 'campus', ipa: '/ˈkæmpəs/', persianMeaning: 'محوطه دانشگاه',
-      nuanceNote: 'شامل ساختمان‌ها و فضای دانشگاه است.',
-      exampleEn: 'Are you on campus today?', exampleFa: 'امروز توی دانشگاهی؟',
-    ),
-    'deadline': const WordInfo(
-      word: 'deadline', ipa: '/ˈdedlaɪn/', persianMeaning: 'مهلت نهایی',
-      nuanceNote: 'همایند رایج: meet a deadline / miss a deadline.',
-      exampleEn: 'The deadline is Friday.', exampleFa: 'مهلت نهایی جمعه است.',
-    ),
-    'really': const WordInfo(
-      word: 'really', ipa: '/ˈrɪəli/', persianMeaning: 'واقعاً / خیلی',
-      nuanceNote: 'قبل از فعل‌های like/love به جای very از really استفاده کن.',
-      exampleEn: 'I really like this class.', exampleFa: 'این کلاس رو خیلی دوست دارم.',
-    ),
-    'major': const WordInfo(
-      word: 'major', ipa: '/ˈmeɪdʒər/', persianMeaning: 'رشته تحصیلی',
-      nuanceNote: 'در محیط دانشگاهی به جای field می‌پرسند What is your major?',
-      exampleEn: 'My major is engineering.', exampleFa: 'رشته من مهندسی است.',
-    ),
-    'straight': const WordInfo(
-      word: 'straight', ipa: '/streɪt/', persianMeaning: 'مستقیم',
-      nuanceNote: 'go straight ahead یعنی مستقیم برو جلو.',
-      exampleEn: 'Go straight for two blocks.', exampleFa: 'دو کوچه مستقیم برو.',
-    ),
-    'decision': const WordInfo(
-      word: 'decision', ipa: '/dɪˈsɪʒən/', persianMeaning: 'تصمیم',
-      nuanceNote: 'همیشه با make می‌آید: make a decision (نه do).',
-      exampleEn: 'We need to make a decision.', exampleFa: 'باید تصمیم بگیریم.',
-    ),
-    'afford': const WordInfo(
-      word: 'afford', ipa: '/əˈfɔːrd/', persianMeaning: 'از عهده هزینه برآمدن',
-      nuanceNote: 'معمولاً با can می‌آید.',
-      exampleEn: "I can't afford it right now.", exampleFa: 'الان توان خریدش رو ندارم.',
-    ),
-    'actually': const WordInfo(
-      word: 'actually', ipa: '/ˈæktʃuəli/', persianMeaning: 'در واقع / راستش',
-      nuanceNote: 'برای اصلاح مودبانه حرف یا دادن توضیح واقعی.',
-      exampleEn: 'Actually, I prefer tea.', exampleFa: 'راستش من چای رو ترجیح میدم.',
-    ),
-    'commute': const WordInfo(
-      word: 'commute', ipa: '/kəˈmjuːt/', persianMeaning: 'رفت‌وآمد روزانه',
-      nuanceNote: 'مسیر همیشگی خانه تا دانشگاه یا محل کار.',
-      exampleEn: 'My morning commute takes 40 minutes.', exampleFa: 'مسیر صبحم ۴۰ دقیقه طول می‌کشه.',
-    ),
-    'schedule': const WordInfo(
-      word: 'schedule', ipa: '/ˈskedʒuːl/', persianMeaning: 'برنامه زمانی',
-      nuanceNote: 'در بریتانیایی /ˈʃedjuːl/ تلفظ می‌شود.',
-      exampleEn: 'I have a tight schedule today.', exampleFa: 'امروز برنامه‌ام خیلی پره.',
-    ),
-    'assignment': const WordInfo(
-      word: 'assignment', ipa: '/əˈsaɪnmənt/', persianMeaning: 'تکلیف درسی',
-      nuanceNote: 'در دانشگاه به تکالیف و پروژه‌ها می‌گویند.',
-      exampleEn: 'Did you finish the assignment?', exampleFa: 'تکلیف رو تموم کردی؟',
-    ),
-    'library': const WordInfo(
-      word: 'library', ipa: '/ˈlaɪbrəri/', persianMeaning: 'کتابخانه',
-      nuanceNote: 'دقت کن r اول هم تلفظ می‌شود.',
-      exampleEn: "Let's study at the library.", exampleFa: 'بیا توی کتابخونه درس بخونیم.',
-    ),
-    'receipt': const WordInfo(
-      word: 'receipt', ipa: '/rɪˈsiːt/', persianMeaning: 'رسید خرید',
-      nuanceNote: 'حرف p در این کلمه خوانده نمی‌شود!',
-      exampleEn: 'Can I have the receipt?', exampleFa: 'میشه رسید رو بدید؟',
-    ),
-  };
+  static const List<PhonicRule> phonics = [
+    PhonicRule(pattern: 'sh', soundFa: 'صدای «ش»', examplesEn: 'shop, she, finish', noteFa: 'در هر جای کلمه صدای ش می‌دهد.'),
+    PhonicRule(pattern: 'ch', soundFa: 'صدای «چ»', examplesEn: 'chair, check, lunch', noteFa: 'معمولاً چ خوانده می‌شود (در کلمات یونانی مثل school صدای ک).'),
+    PhonicRule(pattern: 'th (بی‌صدا)', soundFa: 'ث با نوک زبان', examplesEn: 'think, thank, three', noteFa: 'نوک زبان بین دندان‌ها با خروج هوا؛ مثل s نگو.'),
+    PhonicRule(pattern: 'th (صدادار)', soundFa: 'ذ با نوک زبان', examplesEn: 'this, that, they, the', noteFa: 'همان حالت با لرزش تارهای صوتی.'),
+    PhonicRule(pattern: 'ph', soundFa: 'صدای «ف»', examplesEn: 'phone, photo, alphabet', noteFa: 'همیشه صدای ف می‌دهد.'),
+    PhonicRule(pattern: 'tion', soundFa: 'صدای «شِن»', examplesEn: 'station, decision, information', noteFa: 'در انتهای اسم‌ها بسیار پرکاربرد است.'),
+    PhonicRule(pattern: 'gh / kn / wr (حروف خاموش)', soundFa: 'بی‌صدا', examplesEn: 'know, write, receipt, night', noteFa: 'k قبل از n و w قبل از r و p در receipt خوانده نمی‌شوند.'),
+  ];
 
-  static final List<LessonItem> lessons = _buildLessons();
+  static const List<MinimalPairItem> minimalPairs = [
+    MinimalPairItem(categoryFa: '۱. ث در برابر س (/θ/ vs /s/)', a: 'think', b: 'sink', ipaA: '/θɪŋk/', ipaB: '/sɪŋk/', tipFa: 'نوک زبان بین دندان‌ها برای think.'),
+    MinimalPairItem(categoryFa: '۱. ث در برابر س (/θ/ vs /s/)', a: 'thank', b: 'sank', ipaA: '/θæŋk/', ipaB: '/sæŋk/', tipFa: 'هوای ملایم از بین دندان بالا و زبان.'),
+    MinimalPairItem(categoryFa: '۱. ث در برابر س (/θ/ vs /s/)', a: 'math', b: 'mass', ipaA: '/mæθ/', ipaB: '/mæs/', tipFa: 'در پایان کلمه هم th با نوک زبان تمام می‌شود.'),
+    MinimalPairItem(categoryFa: '۱. ث در برابر س (/θ/ vs /s/)', a: 'mouth', b: 'mouse', ipaA: '/maʊθ/', ipaB: '/maʊs/', tipFa: 'دهان با ث، موش با س.'),
+    MinimalPairItem(categoryFa: '۲. و صدادار در برابر لب‌گرد (/v/ vs /w/)', a: 'very', b: 'wary', ipaA: '/ˈveri/', ipaB: '/ˈweri/', tipFa: 'برای v دندان بالا روی لب پایین، برای w لب گرد.'),
+    MinimalPairItem(categoryFa: '۲. و صدادار در برابر لب‌گرد (/v/ vs /w/)', a: 'vest', b: 'west', ipaA: '/vest/', ipaB: '/west/', tipFa: 'لب‌ها در west به هم یا دندان نمی‌خورند.'),
+    MinimalPairItem(categoryFa: '۲. و صدادار در برابر لب‌گرد (/v/ vs /w/)', a: 'vine', b: 'wine', ipaA: '/vaɪn/', ipaB: '/waɪn/', tipFa: 'تمایز بسیار مهم در مکالمه روزمره.'),
+    MinimalPairItem(categoryFa: '۲. و صدادار در برابر لب‌گرد (/v/ vs /w/)', a: 'vet', b: 'wet', ipaA: '/vet/', ipaB: '/wet/', tipFa: 'دامپزشک در برابر خیس.'),
+    MinimalPairItem(categoryFa: '۳. کسره کوتاه در برابر ای کشیده (/ɪ/ vs /iː/)', a: 'ship', b: 'sheep', ipaA: '/ʃɪp/', ipaB: '/ʃiːp/', tipFa: 'ship خیلی کوتاه، sheep کشیده.'),
+    MinimalPairItem(categoryFa: '۳. کسره کوتاه در برابر ای کشیده (/ɪ/ vs /iː/)', a: 'live', b: 'leave', ipaA: '/lɪv/', ipaB: '/liːv/', tipFa: 'زندگی کردن (کوتاه) در برابر ترک کردن (کشیده).'),
+    MinimalPairItem(categoryFa: '۳. کسره کوتاه در برابر ای کشیده (/ɪ/ vs /iː/)', a: 'sit', b: 'seat', ipaA: '/sɪt/', ipaB: '/siːt/', tipFa: 'نشستن در برابر صندلی.'),
+    MinimalPairItem(categoryFa: '۳. کسره کوتاه در برابر ای کشیده (/ɪ/ vs /iː/)', a: 'fill', b: 'feel', ipaA: '/fɪl/', ipaB: '/fiːl/', tipFa: 'پر کردن در برابر حس کردن.'),
+    MinimalPairItem(categoryFa: '۴. ذ در برابر ز (/ð/ vs /z/)', a: 'breathe', b: 'breeze', ipaA: '/briːð/', ipaB: '/briːz/', tipFa: 'برای breathe زبان بین دندان با لرزش.'),
+    MinimalPairItem(categoryFa: '۴. ذ در برابر ز (/ð/ vs /z/)', a: 'they', b: 'zay', ipaA: '/ðeɪ/', ipaB: '/zeɪ/', tipFa: 'they با ز معمولی گفته نمی‌شود.'),
+    MinimalPairItem(categoryFa: '۴. ذ در برابر ز (/ð/ vs /z/)', a: 'then', b: 'zen', ipaA: '/ðen/', ipaB: '/zen/', tipFa: 'لرزش زبان بین دندان‌ها.'),
+    MinimalPairItem(categoryFa: '۴. ذ در برابر ز (/ð/ vs /z/)', a: 'bathe', b: 'bays', ipaA: '/beɪð/', ipaB: '/beɪz/', tipFa: 'حمام کردن در برابر خلیج‌ها.'),
+    MinimalPairItem(categoryFa: '۵. فتحه باز در برابر کسره (/æ/ vs /e/)', a: 'man', b: 'men', ipaA: '/mæn/', ipaB: '/men/', tipFa: 'برای man دهان بیشتر باز می‌شود.'),
+    MinimalPairItem(categoryFa: '۵. فتحه باز در برابر کسره (/æ/ vs /e/)', a: 'bad', b: 'bed', ipaA: '/bæd/', ipaB: '/bed/', tipFa: 'بد در برابر تختخواب.'),
+    MinimalPairItem(categoryFa: '۵. فتحه باز در برابر کسره (/æ/ vs /e/)', a: 'pan', b: 'pen', ipaA: '/pæn/', ipaB: '/pen/', tipFa: 'تابه در برابر خودکار.'),
+    MinimalPairItem(categoryFa: '۵. فتحه باز در برابر کسره (/æ/ vs /e/)', a: 'sat', b: 'set', ipaA: '/sæt/', ipaB: '/set/', tipFa: 'نشست در برابر تنظیم کردن.'),
+    MinimalPairItem(categoryFa: '۶. خوشه صامت اول کلمه (بدون اِ اضافی)', a: 'sport', b: 'esport', ipaA: '/spɔːrt/', ipaB: '/ˈiːspɔːrt/', tipFa: 'قبل از s در کلماتی مثل student و sport صدای اِ اضافه نکن.'),
+    MinimalPairItem(categoryFa: '۶. خوشه صامت اول کلمه (بدون اِ اضافی)', a: 'school', b: 'eschool', ipaA: '/skuːl/', ipaB: '/iːskuːl/', tipFa: 'مستقیم از س به ک برو: s-kool.'),
+    MinimalPairItem(categoryFa: '۶. خوشه صامت اول کلمه (بدون اِ اضافی)', a: 'speak', b: 'espeak', ipaA: '/spiːk/', ipaB: '/iːspiːk/', tipFa: 'بدون مکث یا اِ قبل از s.'),
+    MinimalPairItem(categoryFa: '۶. خوشه صامت اول کلمه (بدون اِ اضافی)', a: 'start', b: 'estart', ipaA: '/stɑːrt/', ipaB: '/iːstɑːrt/', tipFa: 'شروع صاف با صدای s.'),
+  ];
 
-  static List<LessonItem> _buildLessons() {
-    final specs = [
-      (
-        id: 'lesson_01', order: 1, title: 'درس ۱: سفارش قهوه و گفتار متصل', level: 'A1', topic: 'کافه دانشگاه',
-        lines: [
-          const DialogueLine(speaker: 'Barista', en: 'Hey! Good morning. What are you gonna get today?', fa: 'سلام! صبح بخیر. امروز چی سفارش میدی؟', connectedSpeechTip: 'going to در گفتار سریع به gonna تبدیل می‌شود.'),
-          const DialogueLine(speaker: 'Student', en: 'Morning! Can I grab an iced latte, please?', fa: 'صبح بخیر! می‌تونم یک لاته یخ‌دار بگیرم؟', connectedSpeechTip: 'Can I به صورت پیوسته /kənaɪ/ شنیده می‌شود.'),
-          const DialogueLine(speaker: 'Barista', en: 'Sure. Small, medium, or large?', fa: 'حتماً. کوچک، متوسط یا بزرگ؟'),
-          const DialogueLine(speaker: 'Student', en: 'Medium, please. And no sugar.', fa: 'متوسط لطفاً. و بدون شکر.'),
-          const DialogueLine(speaker: 'Barista', en: 'Got it. Anything else for you?', fa: 'گرفتم. چیز دیگه‌ای هم می‌خوای؟'),
-          const DialogueLine(speaker: 'Student', en: "Actually, can I have a receipt too?", fa: 'راستش، میشه یه رسید هم بدید؟'),
-        ],
-        storyEn: [
-          'Every Sunday morning, Ali stops by the campus coffee shop.',
-          'He usually has a tight schedule before his eight o clock class.',
-          'Today he wants to grab an iced latte without sugar.',
-          'The barista speaks fast, but Ali understands every word.',
-          'He pays by card and asks for a receipt.',
-        ],
-        storySentencesFa: [
-          'هر یکشنبه صبح، علی سر راهش به کافه دانشگاه می‌رود.',
-          'او معمولاً قبل از کلاس ساعت هشت برنامه فشرده‌ای دارد.',
-          'امروز می‌خواهد یک لاته یخ‌دار بدون شکر بگیرد.',
-          'باریستا تند صحبت می‌کند، اما علی همه کلمات را متوجه می‌شود.',
-          'با کارت پرداخت می‌کند و درخواست رسید می‌کند.',
-        ],
-        reg: const RegisterVariant(
-          formalEn: 'Could I please order an iced latte?',
-          neutralEn: 'Can I have an iced latte, please?',
-          casualEn: 'Can I grab an iced latte?',
-          meaningFa: 'درخواست قهوه در سه لحن رسمی، روزمره و خودمونی',
-        ),
-        puzzleFa: 'جمله را بساز: «می‌تونم یک لاته یخ‌دار بگیرم لطفاً؟»',
-        puzzleWords: ['Can', 'I', 'grab', 'an', 'iced', 'latte,', 'please?'],
-        puzzleAns: 'Can I grab an iced latte, please?',
-        dictation: ['Can I grab an iced latte, please?', 'What are you gonna get today?', 'Can I have a receipt?'],
-        seeds: [
-          const SrsSeed(id: 'l1_1', frontEn: 'Can I grab an iced latte?', backFa: 'می‌تونم یک لاته یخ‌دار بگیرم؟', exampleEn: 'Can I grab an iced latte, please?', clozeEn: 'Can I ___ an iced latte?', clozeAnswer: 'grab', collocationNote: 'لحن محاوره‌ای طبیعی'),
-          const SrsSeed(id: 'l1_2', frontEn: 'What are you gonna get?', backFa: 'چی قراره سفارش بدی؟', exampleEn: 'Hey, what are you gonna get?', clozeEn: 'What are you ___ get?', clozeAnswer: 'gonna', collocationNote: 'گفتار متصل going to -> gonna'),
-        ],
-      ),
-      (
-        id: 'lesson_02', order: 2, title: 'درس ۲: کلاس‌ها، تکلیف و مهلت پروژه', level: 'A1+', topic: 'زندگی دانشجویی',
-        lines: [
-          const DialogueLine(speaker: 'Sara', en: 'Hey! Are you on campus today?', fa: 'سلام! امروز توی دانشگاهی؟'),
-          const DialogueLine(speaker: 'Ali', en: 'Yeah, I am studying at the library right now.', fa: 'آره، همین الان دارم توی کتابخونه درس می‌خونم.'),
-          const DialogueLine(speaker: 'Sara', en: 'How is the new morning class?', fa: 'کلاس صبح جدید چطوره؟'),
-          const DialogueLine(speaker: 'Ali', en: 'I really like it! The professor explains things clearly.', fa: 'خیلی دوستش دارم! استاد مطالب رو واضح توضیح میده.', connectedSpeechTip: 'هرگز نگو very like؛ همیشه بگو really like.'),
-          const DialogueLine(speaker: 'Sara', en: 'Nice. Wait, when is the assignment deadline?', fa: 'خوبه. صبر کن، مهلت تحویل تکلیف کی هست؟'),
-          const DialogueLine(speaker: 'Ali', en: 'The deadline is this Friday at midnight.', fa: 'مهلتش همین جمعه ساعت دوازده شبه.'),
-        ],
-        storyEn: [
-          'Sara has two assignments due this week.',
-          'She meets Ali at the university library to review the notes.',
-          'Both of them really like the new software engineering course.',
-          'They make a decision to finish the project before Thursday.',
-          'Meeting the deadline helps them stay relaxed on the weekend.',
-        ],
-        storySentencesFa: [
-          'سارا این هفته دو تا تکلیف برای تحویل دارد.',
-          'او در کتابخانه دانشگاه با علی قرار می‌گذارد تا جزوه‌ها را مرور کنند.',
-          'هر دو کلاس جدید مهندسی نرم‌افزار را خیلی دوست دارند.',
-          'آن‌ها تصمیم می‌گیرند پروژه را قبل از پنج‌شنبه تمام کنند.',
-          'رسیدن به مهلت نهایی کمک می‌کند آخر هفته آرامش داشته باشند.',
-        ],
-        reg: const RegisterVariant(
-          formalEn: 'Could you confirm the submission deadline?',
-          neutralEn: 'When is the project deadline?',
-          casualEn: 'Hey, when is this due?',
-          meaningFa: 'پرسیدن مهلت تحویل تکلیف از استاد در برابر هم‌کلاسی',
-        ),
-        puzzleFa: 'جمله را بساز: «من این کلاس صبح رو خیلی دوست دارم.»',
-        puzzleWords: ['I', 'really', 'like', 'this', 'morning', 'class.'],
-        puzzleAns: 'I really like this morning class.',
-        dictation: ['I really like this class.', 'When is the project deadline?', 'We need to make a decision.'],
-        seeds: [
-          const SrsSeed(id: 'l2_1', frontEn: 'I really like it', backFa: 'خیلی دوستش دارم', exampleEn: 'I really like this morning class.', clozeEn: 'I ___ like this class.', clozeAnswer: 'really', collocationNote: 'جایگزین درست I very like'),
-          const SrsSeed(id: 'l2_2', frontEn: 'make a decision', backFa: 'تصمیم گرفتن', exampleEn: 'We need to make a decision.', clozeEn: 'We need to ___ a decision.', clozeAnswer: 'make', collocationNote: 'همایند درست: make (نه do)'),
-        ],
-      ),
+  static final Map<String, WordInfo> dictionary = _buildDictionary();
+
+  static Map<String, WordInfo> _buildDictionary() {
+    final core = <WordInfo>[
+      const WordInfo(word: 'gonna', ipaUs: '/ˈɡʌnə/', ipaUk: '/ˈɡʌnə/', persianMeaning: 'قصد دارم (محاوره‌ای)', nuanceNote: 'شکل سریع going to در گفتار.', exampleEn: 'What are you gonna get?', exampleFa: 'چی قراره بگیری؟', category: 'محاوره‌ای'),
+      const WordInfo(word: 'grab', ipaUs: '/ɡræb/', ipaUk: '/ɡræb/', persianMeaning: 'سریع گرفتن / خوردن', nuanceNote: 'طبیعی‌تر از buy در کافه.', exampleEn: "Let's grab a coffee.", exampleFa: 'بیا یه قهوه بگیریم.', category: 'غذا و کافه'),
+      const WordInfo(word: 'iced', ipaUs: '/aɪst/', ipaUk: '/aɪst/', persianMeaning: 'یخ‌دار', nuanceNote: 'برای نوشیدنی سرد به جای cold.', exampleEn: 'An iced latte, please.', exampleFa: 'یک لاته یخ‌دار لطفاً.', category: 'غذا و کافه'),
+      const WordInfo(word: 'schedule', ipaUs: '/ˈskedʒuːl/', ipaUk: '/ˈʃedjuːl/', persianMeaning: 'برنامه زمانی', nuanceNote: 'تلفظ آمریکایی اسکجول و بریتانیایی شجول است.', exampleEn: 'I have a tight schedule.', exampleFa: 'برنامه‌ام خیلی پره.', category: 'دانشگاه'),
+      const WordInfo(word: 'apartment', ipaUs: '/əˈpɑːrtmənt/', ipaUk: '/əˈpɑːtmənt/', persianMeaning: 'آپارتمان (در بریتانیایی: flat)', nuanceNote: 'در UK بیشتر از flat استفاده می‌شود.', exampleEn: 'My apartment is near campus.', exampleFa: 'آپارتمانم نزدیک دانشگاهه.', category: 'زندگی'),
+      const WordInfo(word: 'elevator', ipaUs: '/ˈelɪveɪtər/', ipaUk: '/ˈelɪveɪtə/', persianMeaning: 'آسانسور (در بریتانیایی: lift)', nuanceNote: 'تفاوت واژگانی معروف US و UK.', exampleEn: 'Take the elevator to floor 3.', exampleFa: 'با آسانسور برو طبقه ۳.', category: 'مکان‌ها'),
+      const WordInfo(word: 'subway', ipaUs: '/ˈsʌbweɪ/', ipaUk: '/ˈsʌbweɪ/', persianMeaning: 'مترو (در بریتانیایی: underground)', nuanceNote: 'در لندن به آن Tube یا Underground می‌گویند.', exampleEn: 'I take the subway to class.', exampleFa: 'با مترو میرم کلاس.', category: 'حمل‌ونقل'),
+      const WordInfo(word: 'really', ipaUs: '/ˈrɪəli/', ipaUk: '/ˈrɪəli/', persianMeaning: 'واقعاً / خیلی', nuanceNote: 'قبل از like به جای very می‌آید.', exampleEn: 'I really like it.', exampleFa: 'خیلی دوستش دارم.', category: 'احساسات'),
+      const WordInfo(word: 'decision', ipaUs: '/dɪˈsɪʒən/', ipaUk: '/dɪˈsɪʒən/', persianMeaning: 'تصمیم', nuanceNote: 'همیشه با make می‌آید نه do.', exampleEn: 'Make a decision today.', exampleFa: 'امروز تصمیم بگیر.', category: 'کار و تحصیل'),
+      const WordInfo(word: 'deadline', ipaUs: '/ˈdedlaɪn/', ipaUk: '/ˈdedlaɪn/', persianMeaning: 'مهلت نهایی', nuanceNote: 'meet a deadline = به موقع رساندن.', exampleEn: 'The deadline is Friday.', exampleFa: 'مهلت جمعه است.', category: 'دانشگاه'),
+      const WordInfo(word: 'receipt', ipaUs: '/rɪˈsiːt/', ipaUk: '/rɪˈsiːt/', persianMeaning: 'رسید خرید', nuanceNote: 'حرف p تلفظ نمی‌شود.', exampleEn: 'Can I have the receipt?', exampleFa: 'رسید رو میدید؟', category: 'خرید'),
+      const WordInfo(word: 'afford', ipaUs: '/əˈfɔːrd/', ipaUk: '/əˈfɔːd/', persianMeaning: 'توان مالی داشتن', nuanceNote: 'معمولاً با can می‌آید.', exampleEn: "I can't afford it.", exampleFa: 'توان خریدش رو ندارم.', category: 'خرید'),
     ];
 
-    final extraTopics = [
-      ('lesson_03', 3, 'درس ۳: معرفی خود و رشته تحصیلی', 'A1+', 'آشنایی در دانشگاه', 'What is your major?', 'رشته تحصیلی‌ات چیه؟', 'My major is computer engineering.'),
-      ('lesson_04', 4, 'درس ۴: آدرس‌پرسیدن و مسیر مترو', 'A2', 'رفت‌وآمد شهری', 'How do I get to the station?', 'چطور برم ایستگاه؟', 'Go straight ahead and turn left.'),
-      ('lesson_05', 5, 'درس ۵: خرید روزمره و پرسیدن قیمت', 'A2', 'فروشگاه و بودجه', "I can't afford it right now.", 'الان توان خریدش رو ندارم.', 'How much does this cost?'),
-      ('lesson_06', 6, 'درس ۶: برنامه‌ریزی هفته و زمان‌بندی', 'A2', 'مدیریت زمان', 'I have a tight schedule.', 'برنامه‌ام خیلی شلوغه.', 'Are you free on Tuesday afternoon?'),
-      ('lesson_07', 7, 'درس ۷: صحبت درباره رفت‌وآمد روزانه', 'A2+', 'مسیر دانشگاه', 'My commute takes 40 minutes.', 'رفت‌وآمدم ۴۰ دقیقه طول می‌کشه.', 'I usually take the bus.'),
-      ('lesson_08', 8, 'درس ۸: وقت‌گرفتن و لغو مودبانه قرار', 'A2+', 'مکالمه تلفنی', 'Can we reschedule for Thursday?', 'میشه قرار رو بندازیم پنج‌شنبه؟', 'Sorry, something came up.'),
-      ('lesson_09', 9, 'درس ۹: بیان نظر، موافقت و مخالفت', 'B1', 'بحث کلاسی', 'I agree with your point.', 'با نکته‌ات موافقم.', 'Actually, I see it differently.'),
-      ('lesson_10', 10, 'درس ۱۰: حل مشکل در خوابگاه یا خانه', 'B1', 'خدمات و پشتیبانی', 'The Wi-Fi keeps disconnecting.', 'وای‌فای مدام قطع میشه.', 'Could someone check it today?'),
-      ('lesson_11', 11, 'درس ۱۱: توضیح تجربه گذشته و کارآموزی', 'B1+', 'مسیر شغلی', 'I worked on a small team.', 'توی یک تیم کوچک کار کردم.', 'I learned how to solve bugs.'),
-      ('lesson_12', 12, 'درس ۱۲: شبیه‌ساز مصاحبه دانشجویی و کار', 'B1+', 'آمادگی مصاحبه', 'I am a fast learner.', 'من سریع یاد می‌گیرم.', 'My goal is to grow in this role.'),
+    final rawVocab = [
+      ('hello', 'سلام', 'شروع مکالمه'), ('thanks', 'ممنون', 'ادب'), ('please', 'لطفاً', 'ادب'),
+      ('sorry', 'ببخشید / متاسفم', 'ادب'), ('excuse', 'ببخشید (جلب توجه)', 'ادب'), ('morning', 'صبح', 'زمان'),
+      ('afternoon', 'بعدازظهر', 'زمان'), ('evening', 'عصر', 'زمان'), ('night', 'شب', 'زمان'),
+      ('today', 'امروز', 'زمان'), ('tomorrow', 'فردا', 'زمان'), ('yesterday', 'دیروز', 'زمان'),
+      ('week', 'هفته', 'زمان'), ('month', 'ماه', 'زمان'), ('year', 'سال', 'زمان'),
+      ('hour', 'ساعت', 'زمان'), ('minute', 'دقیقه', 'زمان'), ('early', 'زود', 'زمان'),
+      ('late', 'دیر', 'زمان'), ('always', 'همیشه', 'قید'), ('usually', 'معمولاً', 'قید'),
+      ('sometimes', 'گاهی', 'قید'), ('never', 'هرگز', 'قید'), ('already', 'قبلاً / از پیش', 'قید'),
+      ('still', 'هنوز', 'قید'), ('again', 'دوباره', 'قید'), ('soon', 'به‌زودی', 'قید'),
+      ('campus', 'محوطه دانشگاه', 'دانشگاه'), ('library', 'کتابخانه', 'دانشگاه'), ('professor', 'استاد', 'دانشگاه'),
+      ('lecture', 'سخنرانی / کلاس درسی', 'دانشگاه'), ('assignment', 'تکلیف', 'دانشگاه'), ('exam', 'امتحان', 'دانشگاه'),
+      ('grade', 'نمره / پایه', 'دانشگاه'), ('major', 'رشته تحصیلی', 'دانشگاه'), ('semester', 'ترم تحصیلی', 'دانشگاه'),
+      ('notebook', 'دفترچه', 'دانشگاه'), ('laptop', 'لپ‌تاپ', 'تکنولوژی'), ('password', 'رمز عبور', 'تکنولوژی'),
+      ('wifi', 'وای‌فای', 'تکنولوژی'), ('download', 'دانلود کردن', 'تکنولوژی'), ('upload', 'آپلود کردن', 'تکنولوژی'),
+      ('message', 'پیام', 'تکنولوژی'), ('screen', 'صفحه نمایش', 'تکنولوژی'), ('battery', 'باتری', 'تکنولوژی'),
+      ('coffee', 'قهوه', 'غذا و کافه'), ('tea', 'چای', 'غذا و کافه'), ('water', 'آب', 'غذا و کافه'),
+      ('breakfast', 'صبحانه', 'غذا و کافه'), ('lunch', 'ناهار', 'غذا و کافه'), ('dinner', 'شام', 'غذا و کافه'),
+      ('sugar', 'شکر', 'غذا و کافه'), ('milk', 'شیر', 'غذا و کافه'), ('bread', 'نان', 'غذا و کافه'),
+      ('hungry', 'گرسنه', 'غذا و کافه'), ('thirsty', 'تشنه', 'غذا و کافه'), ('delicious', 'خوشمزه', 'غذا و کافه'),
+      ('bill', 'صورت‌حساب', 'خرید'), ('price', 'قیمت', 'خرید'), ('cheap', 'ارزان', 'خرید'),
+      ('expensive', 'گران', 'خرید'), ('discount', 'تخفیف', 'خرید'), ('cash', 'پول نقد', 'خرید'),
+      ('card', 'کارت بانکی', 'خرید'), ('store', 'فروشگاه', 'خرید'), ('size', 'اندازه', 'خرید'),
+      ('station', 'ایستگاه', 'حمل‌ونقل'), ('bus', 'اتوبوس', 'حمل‌ونقل'), ('train', 'قطار', 'حمل‌ونقل'),
+      ('ticket', 'بلیط', 'حمل‌ونقل'), ('airport', 'فرودگاه', 'حمل‌ونقل'), ('flight', 'پرواز', 'حمل‌ونقل'),
+      ('commute', 'رفت‌وآمد روزانه', 'حمل‌ونقل'), ('traffic', 'ترافیک', 'حمل‌ونقل'), ('straight', 'مستقیم', 'مسیر'),
+      ('left', 'چپ', 'مسیر'), ('right', 'راست / درست', 'مسیر'), ('near', 'نزدیک', 'مسیر'),
+      ('far', 'دور', 'مسیر'), ('corner', 'گوشه / سر کوچه', 'مسیر'), ('block', 'بلوک / کوچه', 'مسیر'),
+      ('friend', 'دوست', 'روابط'), ('family', 'خانواده', 'روابط'), ('partner', 'همکار / پارتنر', 'روابط'),
+      ('neighbor', 'همسایه', 'روابط'), ('help', 'کمک کردن', 'افعال'), ('need', 'نیاز داشتن', 'افعال'),
+      ('want', 'خواستن', 'افعال'), ('like', 'دوست داشتن', 'افعال'), ('love', 'عاشق بودن', 'افعال'),
+      ('prefer', 'ترجیح دادن', 'افعال'), ('understand', 'فهمیدن', 'افعال'), ('explain', 'توضیح دادن', 'افعال'),
+      ('remember', 'به یاد آوردن', 'افعال'), ('forget', 'فراموش کردن', 'افعال'), ('learn', 'یاد گرفتن', 'افعال'),
+      ('practice', 'تمرین کردن', 'افعال'), ('improve', 'بهبود دادن', 'افعال'), ('repeat', 'تکرار کردن', 'افعال'),
+      ('listen', 'گوش دادن', 'افعال'), ('speak', 'صحبت کردن', 'افعال'), ('read', 'خواندن', 'افعال'),
+      ('write', 'نوشتن', 'افعال'), ('think', 'فکر کردن', 'افعال'), ('believe', 'باور داشتن', 'افعال'),
+      ('agree', 'موافق بودن', 'افعال'), ('decide', 'تصمیم گرفتن', 'افعال'), ('choose', 'انتخاب کردن', 'افعال'),
+      ('try', 'تلاش کردن', 'افعال'), ('finish', 'تمام کردن', 'افعال'), ('start', 'شروع کردن', 'افعال'),
+      ('continue', 'ادامه دادن', 'افعال'), ('wait', 'صبر کردن', 'افعال'), ('stay', 'ماندن', 'افعال'),
+      ('leave', 'ترک کردن', 'افعال'), ('arrive', 'رسیدن', 'افعال'), ('return', 'برگشتن', 'افعال'),
+      ('borrow', 'قرض گرفتن', 'افعال'), ('lend', 'قرض دادن', 'افعال'), ('pay', 'پرداخت کردن', 'افعال'),
+      ('spend', 'خرج کردن / وقت گذراندن', 'افعال'), ('save', 'پس‌انداز / ذخیره کردن', 'افعال'), ('check', 'بررسی کردن', 'افعال'),
+      ('fix', 'تعمیر / حل کردن', 'افعال'), ('problem', 'مشکل', 'کار و تحصیل'), ('solution', 'راه‌حل', 'کار و تحصیل'),
+      ('idea', 'ایده', 'کار و تحصیل'), ('goal', 'هدف', 'کار و تحصیل'), ('plan', 'برنامه', 'کار و تحصیل'),
+      ('experience', 'تجربه', 'کار و تحصیل'), ('skill', 'مهارت', 'کار و تحصیل'), ('interview', 'مصاحبه', 'کار و تحصیل'),
+      ('resume', 'رزومه', 'کار و تحصیل'), ('salary', 'حقوق', 'کار و تحصیل'), ('meeting', 'جلسه', 'کار و تحصیل'),
+      ('tired', 'خسته', 'حس و حال'), ('excited', 'هیجان‌زده', 'حس و حال'), ('nervous', 'مضطرب', 'حس و حال'),
+      ('confident', 'با اعتمادبه‌نفس', 'حس و حال'), ('relaxed', 'آرام', 'حس و حال'), ('busy', 'مشغول / پرکار', 'حس و حال'),
+      ('free', 'آزاد / رایگان', 'حس و حال'), ('important', 'مهم', 'صفات'), ('necessary', 'لازم', 'صفات'),
+      ('possible', 'ممکن', 'صفات'), ('different', 'متفاوت', 'صفات'), ('similar', 'شبیه', 'صفات'),
+      ('simple', 'ساده', 'صفات'), ('difficult', 'سخت', 'صفات'), ('clear', 'واضح', 'صفات'),
+      ('natural', 'طبیعی', 'صفات'), ('actually', 'راستش / در واقع', 'مکالمه'), ('maybe', 'شاید', 'مکالمه'),
+      ('probably', 'احتمالاً', 'مکالمه'), ('definitely', 'قطعاً', 'مکالمه'), ('especially', 'به‌خصوص', 'مکالمه'),
+      ('however', 'با این حال', 'ربط'), ('because', 'چون / به دلیل', 'ربط'), ('although', 'اگرچه', 'ربط'),
+      ('therefore', 'بنابراین', 'ربط'), ('instead', 'به جایش', 'ربط'), ('between', 'بین', 'حروف اضافه'),
+      ('during', 'در طول', 'حروف اضافه'), ('without', 'بدون', 'حروف اضافه'), ('before', 'قبل از', 'حروف اضافه'),
+      ('after', 'بعد از', 'حروف اضافه'),
     ];
 
-    final list = <LessonItem>[];
-    for (final s in specs) {
-      list.add(LessonItem(
-        id: s.id,
-        order: s.order,
-        titleFa: s.title,
-        level: s.level,
-        topicFa: s.topic,
-        lines: s.lines,
-        storySentencesEn: s.storyEn,
-        storySentencesFa: s.storySentencesFa,
-        registerVariant: s.reg,
-        puzzlePromptFa: s.puzzleFa,
-        puzzleWords: s.puzzleWords,
-        puzzleAnswerEn: s.puzzleAns,
-        dictationSentences: s.dictation,
-        gateExam: [
-          GateQuestion(promptFa: 'کدام عبارت طبیعی‌تر است؟', audioEn: s.puzzleAns, optionsEn: [s.puzzleAns, 'I am very want this.', 'Give me that now.'], correctIndex: 0),
-          GateQuestion(promptFa: 'در این درس چه ساختار مهمی را یاد گرفتیم؟', audioEn: s.dictation.last, optionsEn: ['ترجمه کلمه‌به‌کلمه', s.dictation.last, 'حذف فاعل جمله'], correctIndex: 1),
-        ],
-        srsSeeds: s.seeds,
-      ));
+    final map = <String, WordInfo>{for (final w in core) w.word: w};
+    for (final item in rawVocab) {
+      map.putIfAbsent(
+        item.$1,
+        () => WordInfo(
+          word: item.$1,
+          ipaUs: '/${item.$1}/',
+          ipaUk: '/${item.$1}/',
+          persianMeaning: item.$2,
+          nuanceNote: 'واژه پربسامد دسته ${item.$3}',
+          exampleEn: 'I use "${item.$1}" in daily English.',
+          exampleFa: 'من از کلمه ${item.$1} در انگلیسی روزمره استفاده می‌کنم.',
+          category: item.$3,
+        ),
+      );
     }
+    return map;
+  }
 
-    for (final e in extraTopics) {
-      final keyEn = e.$6;
-      final keyFa = e.$7;
-      final secondEn = e.$8;
-      list.add(LessonItem(
-        id: e.$1,
-        order: e.$2,
-        titleFa: e.$3,
-        level: e.$4,
-        topicFa: e.$5,
+  static final List<LessonItem> lessons = _build48Lessons();
+
+  static List<LessonItem> _build48Lessons() {
+    final themes = [
+      ('کافه و نوشیدنی', 'A0', 'Can I grab an iced coffee?', 'Can I have an iced coffee, please?', 'می‌تونم یک قهوه یخ‌دار بگیرم؟', 'درخواست مودبانه با Can I', 'برای درخواست محترمانه در کافه و فروشگاه از Can I یا Could I استفاده می‌کنیم.', 'Can I have a small tea, please?'),
+      ('معرفی خود و رشته', 'A0', 'What is your major?', 'What is your major?', 'رشته تحصیلی‌ات چیه؟', 'فعل to be (am/is/are)', 'برای معرفی اسم، شغل و رشته از am/is/are استفاده کن و فعل اضافه نگذار.', 'My major is engineering.'),
+      ('کلاس و کتابخانه', 'A1', 'I really like this class.', 'I really like this class.', 'این کلاس رو خیلی دوست دارم.', 'قید شدت really به جای very', 'قبل از فعل‌هایی مثل like و love هرگز very نگذار؛ همیشه بگو really.', 'She really likes the morning lecture.'),
+      ('ساعت و برنامه روزانه', 'A1', 'I have a tight schedule.', 'I have a tight schedule.', 'برنامه‌ام خیلی فشرده است.', 'زمان حال ساده (Simple Present)', 'برای کارهای روزمره از حال ساده استفاده می‌کنیم و بعد از he/she/it به فعل s می‌دهیم.', 'He studies at the library every Tuesday.'),
+      ('آدرس و مترو', 'A1', 'Take the subway two stops.', 'Take the underground two stops.', 'دو ایستگاه با مترو برو.', 'جملات امری برای مسیر', 'برای آدرس دادن جمله را مستقیم با فعل ساده شروع کن: Go straight / Turn left.', 'Go straight for two blocks, then turn left.'),
+      ('خرید و قیمت', 'A1', "I can't afford it right now.", "I can't afford it right now.", 'الان توان خریدش رو ندارم.', 'کاربرد can و cannot', 'بعد از can همیشه فعل ساده بدون to می‌آید.', 'Can I pay by card?'),
+      ('قرار و زمان‌بندی', 'A1+', 'Are you gonna join us?', 'Are you going to join us?', 'قراره به ما ملحق بشی؟', 'برنامه آینده با going to', 'برای برنامه‌های از پیش تعیین‌شده از going to استفاده کن (در گفتار سریع US: gonna).', 'We are going to finish on Friday.'),
+      ('تکلیف و مهلت', 'A1+', 'We need to make a decision.', 'We need to make a decision.', 'باید تصمیم بگیریم.', 'همایندهای make در برابر do', 'تصمیم گرفتن (make a decision) و اشتباه کردن (make a mistake) با make می‌آیند.', 'Did you make a mistake?'),
+      ('خوابگاه و آپارتمان', 'A2', 'My apartment has an elevator.', 'My flat has a lift.', 'آپارتمانم آسانسور دارد.', 'تفاوت واژگان US و UK', 'در آمریکایی apartment/elevator و در بریتانیایی flat/lift به کار می‌رود.', 'The lift is out of order today.'),
+      ('تلفن و پشتیبانی', 'A2', 'The Wi-Fi keeps disconnecting.', 'The Wi-Fi keeps disconnecting.', 'وای‌فای مدام قطع میشه.', 'فعل keep + ing', 'برای بیان اتفاقی که مدام تکرار می‌شود و آزاردهنده است از keep + verb-ing استفاده می‌کنیم.', 'It keeps crashing every hour.'),
+      ('تجربه گذشته', 'A2', 'I worked on a small team.', 'I worked on a small team.', 'توی یک تیم کوچک کار کردم.', 'گذشته ساده (Simple Past)', 'برای کارهای تمام‌شده در گذشته از شکل گذشته فعل (worked / went / made) استفاده کن.', 'Yesterday I went to the campus.'),
+      ('مصاحبه و هدف', 'A2+', 'I have gotten better at speaking.', 'I have got better at speaking.', 'در صحبت کردن بهتر شده‌ام.', 'حال کامل (Present Perfect)', 'برای پیشرفتی که از گذشته شروع شده و الان اثرش هست از have/has + p.p استفاده کن.', 'I have learned over 200 phrases.'),
+    ];
+
+    final result = <LessonItem>[];
+    for (int i = 0; i < 48; i++) {
+      final t = themes[i % themes.length];
+      final week = (i ~/ 4) + 1;
+      final dayInWeek = (i % 4) + 1;
+      final lessonNum = i + 1;
+
+      result.add(LessonItem(
+        id: 'lesson_${lessonNum.toString().padLeft(2, '0')}',
+        order: lessonNum,
+        titleFa: 'درس $lessonNum (هفته $week - روز $dayInWeek): ${t.$1}',
+        level: t.$2,
+        topicFa: t.$1,
+        vocabPreview: [
+          VocabPreviewItem(enUs: t.$3, enUk: t.$4, fa: t.$5, exampleEn: t.$3, tipFa: 'عبارت کلیدی این جلسه'),
+          VocabPreviewItem(enUs: t.$8, enUk: t.$8, fa: 'جمله نمونه کاربردی دوم', exampleEn: t.$8, tipFa: t.$6),
+          const VocabPreviewItem(enUs: 'Actually, I agree.', enUk: 'Actually, I agree.', fa: 'راستش، موافقم.', exampleEn: 'Actually, I agree with you.', tipFa: 'بدون am قبل از agree'),
+          const VocabPreviewItem(enUs: 'tight schedule', enUk: 'tight schedule', fa: 'برنامه زمانی فشرده', exampleEn: 'I have a tight schedule.', tipFa: 'تلفظ US: اسکشول / UK: شجول'),
+        ],
+        grammarTitleFa: t.$6,
+        grammarExplainFa: t.$7,
+        grammarExampleEn: t.$8,
         lines: [
-          DialogueLine(speaker: 'Partner', en: 'Hey! How is everything going with ${e.$5}?', fa: 'سلام! اوضاع با ${e.$5} چطور پیش میره؟'),
-          DialogueLine(speaker: 'You', en: keyEn, fa: keyFa, connectedSpeechTip: 'روی ریتم طبیعی و استرس کلمات کلیدی تمرکز کن.'),
-          DialogueLine(speaker: 'Partner', en: 'That makes sense. Tell me a bit more.', fa: 'منطقیه. یکم بیشتر توضیح بده.'),
-          DialogueLine(speaker: 'You', en: secondEn, fa: 'عبارت تکمیلی در موقعیت واقعی'),
-          const DialogueLine(speaker: 'Partner', en: 'Got it, thanks for sharing!', fa: 'گرفتم، ممنون که گفتی!'),
-          const DialogueLine(speaker: 'You', en: 'Anytime! Let me know if you need anything.', fa: 'هر زمان! اگه چیزی لازم بود بهم بگو.'),
+          DialogueLine(speaker: 'Alex', enUs: 'Hey! Good to see you. How is your week going?', enUk: 'Hi! Lovely to see you. How is your week going?', fa: 'سلام! خوشحالم می‌بینمت. هفته‌ات چطور پیش میره؟'),
+          DialogueLine(speaker: 'You', enUs: 'Pretty busy! ${t.$3}', enUk: 'Quite busy! ${t.$4}', fa: 'خیلی شلوغه! ${t.$5}', connectedSpeechTip: 'روی پیوستگی کلمات کلیدی تمرکز کن.'),
+          DialogueLine(speaker: 'Alex', enUs: 'Got it. ${t.$8}', enUk: 'Right. ${t.$8}', fa: 'گرفتم. نکته جالبیه.'),
+          const DialogueLine(speaker: 'You', enUs: 'Actually, I really like practicing every week.', enUk: 'Actually, I really like practising every week.', fa: 'راستش، تمرین هفتگی رو خیلی دوست دارم.'),
+          const DialogueLine(speaker: 'Alex', enUs: 'That makes sense. Keep going!', enUk: 'That makes sense. Keep going!', fa: 'کاملاً منطقیه. ادامه بده!'),
+          const DialogueLine(speaker: 'You', enUs: 'Thanks! See you on Tuesday.', enUk: 'Cheers! See you on Tuesday.', fa: 'ممنون! سه‌شنبه می‌بینمت.'),
         ],
-        storySentencesEn: [
-          'In this module, we practice ${e.$5} in realistic student life.',
-          keyEn,
-          secondEn,
-          'By repeating these chunks out loud, mental translation slowly disappears.',
+        storyEnUs: [
+          'In week $week, Ali focuses on ${t.$1} during his commute.',
+          t.$3,
+          t.$8,
+          'He writes down new phrases in his personal notebook.',
+          'By practicing four core days a week, speaking feels natural.',
         ],
-        storySentencesFa: [
-          'در این بخش موضوع ${e.$5} را در زندگی واقعی دانشجویی تمرین می‌کنیم.',
-          keyFa,
-          'جمله کلیدی دوم در بستر واقعی موقعیت.',
-          'با تکرار با صدای بلند، ترجمه ذهنی به‌تدریج از بین می‌رود.',
+        storyEnUk: [
+          'In week $week, Ali focuses on ${t.$1} during his commute.',
+          t.$4,
+          t.$8,
+          'He notes down new phrases in his personal notebook.',
+          'By practising four core days a week, speaking feels natural.',
+        ],
+        storyFa: [
+          'در هفته $week، علی در مسیر رفت‌وآمد روی ${t.$1} تمرکز می‌کند.',
+          t.$5,
+          'جمله تمرینی اصلی این هفته در موقعیت واقعی.',
+          'او عبارت‌های تازه را در دفترچه شخصی خودش یادداشت می‌کند.',
+          'با تمرین ۴ روز اصلی در هفته، صحبت‌کردن طبیعی‌تر می‌شود.',
         ],
         registerVariant: RegisterVariant(
-          formalEn: 'Could you please clarify this point? ($keyEn)',
-          neutralEn: keyEn,
-          casualEn: secondEn,
-          meaningFa: 'تفاوت لحن رسمی، روزمره و خودمونی برای ${e.$5}',
+          formalEn: 'Could you please assist me with this? (${t.$4})',
+          neutralEn: t.$4,
+          casualEn: t.$3,
+          meaningFa: 'تفاوت لحن رسمی، روزمره و محاوره‌ای برای ${t.$1}',
         ),
-        puzzlePromptFa: 'جمله کلیدی درس را مرتب کن: «$keyFa»',
-        puzzleWords: keyEn.split(' '),
-        puzzleAnswerEn: keyEn,
-        dictationSentences: [keyEn, secondEn],
+        puzzleSets: [
+          t.$3.split(' '),
+          t.$8.split(' '),
+          ['Actually,', 'I', 'really', 'like', 'this', 'lesson.'],
+        ],
+        puzzleAnswers: [
+          t.$3,
+          t.$8,
+          'Actually, I really like this lesson.',
+        ],
+        dictationSentences: [
+          t.$3,
+          t.$8,
+          'I really like practicing every week.',
+          'We need to make a decision today.',
+          'Actually, I agree with your idea.',
+          'See you on Tuesday morning.',
+        ],
         gateExam: [
-          GateQuestion(promptFa: 'کدام جمله معادل «$keyFa» است؟', audioEn: keyEn, optionsEn: [keyEn, 'I am not knowing.', 'Very good this is.'], correctIndex: 0),
-          GateQuestion(promptFa: 'ادامه طبیعی مکالمه در این موقعیت کدام است؟', audioEn: secondEn, optionsEn: ['No speak English.', secondEn, 'I do a mistake.'], correctIndex: 1),
+          GateQuestion(promptFa: 'کدام عبارت معادل درست «${t.$5}» است؟', audioEn: t.$3, options: [t.$3, 'I am very want this.', 'Give me now.'], correctIndex: 0),
+          GateQuestion(promptFa: 'در جمله «خیلی دوستش دارم» کدام کلمه درست است؟', audioEn: 'I really like it.', options: ['I very like it.', 'I really like it.', 'I am like it.'], correctIndex: 1),
+          GateQuestion(promptFa: 'برای «تصمیم گرفتن» کدام فعل صحیح است؟', options: ['do a decision', 'make a decision', 'say a decision'], correctIndex: 1),
+          GateQuestion(promptFa: 'در جمله «من موافقم» کدام ساختار درست است؟', options: ['I am agree.', 'I agree.', 'I agreeing.'], correctIndex: 1),
+          GateQuestion(promptFa: 'مفهوم جمله «${t.$8}» مربوط به کدام بخش است؟', audioEn: t.$8, options: [t.$6, 'حذف فاعل', 'جمله سؤالی منفی'], correctIndex: 0),
         ],
         srsSeeds: [
           SrsSeed(
-            id: '${e.$1}_1',
-            frontEn: keyEn,
-            backFa: keyFa,
-            exampleEn: keyEn,
-            clozeEn: keyEn.replaceFirst(keyEn.split(' ').last, '___'),
-            clozeAnswer: keyEn.split(' ').last.replaceAll(RegExp(r'[^a-zA-Z]'), ''),
-            collocationNote: 'عبارت کلیدی ${e.$3}',
+            id: 'l${lessonNum}_1',
+            frontEn: t.$3,
+            backFa: t.$5,
+            exampleEn: t.$3,
+            clozeEn: t.$3.replaceFirst(t.$3.split(' ').last, '___'),
+            clozeAnswer: t.$3.split(' ').last.replaceAll(RegExp(r'[^a-zA-Z]'), ''),
+            collocationNote: t.$6,
+          ),
+          SrsSeed(
+            id: 'l${lessonNum}_2',
+            frontEn: t.$8,
+            backFa: 'عبارت کاربردی درس $lessonNum',
+            exampleEn: t.$8,
+            clozeEn: t.$8.replaceFirst(t.$8.split(' ').last, '___'),
+            clozeAnswer: t.$8.split(' ').last.replaceAll(RegExp(r'[^a-zA-Z]'), ''),
+            collocationNote: t.$1,
           ),
         ],
       ));
     }
-    return list;
+    return result;
   }
 
   static final List<RoleplayScenario> scenarios = [
     const RoleplayScenario(
-      id: 'cafe',
-      titleFa: 'سفارش در کافه دانشگاه',
-      settingFa: 'شما می‌خواهید یک قهوه یخ‌دار بدون شکر سفارش دهید.',
-      level: 'A1',
+      id: 'cafe', titleFa: 'سفارش در کافه دانشگاه', settingFa: 'سفارش نوشیدنی بدون شکر و گرفتن رسید', level: 'A1',
       steps: [
-        RoleplayStep(
-          botEn: 'Hi there! Welcome to Campus Coffee. What can I get for you?',
-          botFa: 'سلام! به کافه دانشگاه خوش اومدی. چی برات بیارم؟',
-          hint1Fa: 'بگو یک لاته یخ‌دار می‌خواهم.',
-          hint2Keywords: 'grab / iced latte / please',
-          hint3FullEn: 'Can I grab an iced latte, please?',
-          acceptedKeywords: ['latte', 'coffee', 'iced', 'grab', 'have'],
-        ),
-        RoleplayStep(
-          botEn: 'Got it, one iced latte. Would you like sugar with that?',
-          botFa: 'گرفتم، یک لاته یخ‌دار. توش شکر می‌خوای؟',
-          hint1Fa: 'بگو نه ممنون، بدون شکر.',
-          hint2Keywords: 'no thanks / without sugar',
-          hint3FullEn: 'No thanks, without sugar please.',
-          acceptedKeywords: ['no', 'without', 'sugar', 'thanks'],
-        ),
-        RoleplayStep(
-          botEn: 'Alright, that will be four dollars. Do you need a receipt?',
-          botFa: 'باشه، میشه چهار دلار. رسید می‌خوای؟',
-          hint1Fa: 'بگو بله لطفاً یا نه ممنون.',
-          hint2Keywords: 'yes please / no thanks',
-          hint3FullEn: 'Yes, please. Thanks!',
-          acceptedKeywords: ['yes', 'no', 'receipt', 'please', 'thanks'],
-        ),
+        RoleplayStep(botEn: 'Hey! Welcome to Campus Coffee. What can I get you?', botFa: 'سلام! چی برات بیارم؟', hint1Fa: 'بگو یک لاته یخ‌دار می‌خواهم.', hint2Keywords: 'grab / iced latte', hint3FullEn: 'Can I grab an iced latte, please?', acceptedKeywords: ['latte', 'coffee', 'tea', 'iced']),
+        RoleplayStep(botEn: 'Sure! What size would you like, and any sugar?', botFa: 'حتماً! چه سایزی و با شکر؟', hint1Fa: 'بگو متوسط بدون شکر.', hint2Keywords: 'medium / without sugar', hint3FullEn: 'Medium, without sugar please.', acceptedKeywords: ['small', 'medium', 'large', 'no', 'without', 'sugar']),
+        RoleplayStep(botEn: 'Got it. Would you like a receipt with that?', botFa: 'گرفتم. رسید هم می‌خوای؟', hint1Fa: 'بگو بله لطفاً.', hint2Keywords: 'yes / receipt', hint3FullEn: 'Yes, can I have a receipt?', acceptedKeywords: ['yes', 'no', 'receipt', 'please']),
       ],
     ),
     const RoleplayScenario(
-      id: 'office_hours',
-      titleFa: 'پرسیدن درباره تکلیف از استاد',
-      settingFa: 'می‌خواهید بپرسید مهلت تحویل پروژه کی است.',
-      level: 'A2',
+      id: 'office_hours', titleFa: 'گفت‌وگو با استاد درباره پروژه', settingFa: 'پرسیدن مهلت تحویل و موضوع پروژه', level: 'A2',
       steps: [
-        RoleplayStep(
-          botEn: 'Come in! How can I help you with the course?',
-          botFa: 'بفرما تو! در مورد درس چطور می‌تونم کمکت کنم؟',
-          hint1Fa: 'بپرس مهلت نهایی پروژه کی هست؟',
-          hint2Keywords: 'when / project / deadline',
-          hint3FullEn: 'Excuse me, when is the project deadline?',
-          acceptedKeywords: ['when', 'deadline', 'project', 'assignment'],
-        ),
-        RoleplayStep(
-          botEn: 'It is due this Friday. Do you have any questions about the topic?',
-          botFa: 'مهلتش همین جمعه است. سؤالی درباره موضوع داری؟',
-          hint1Fa: 'بگو نه، خیلی کلاس رو دوست دارم و واضح بود.',
-          hint2Keywords: 'no / really like / clear',
-          hint3FullEn: 'No, I really like the class and it is clear.',
-          acceptedKeywords: ['no', 'like', 'clear', 'good', 'thanks'],
-        ),
+        RoleplayStep(botEn: 'Come in! How is your assignment going?', botFa: 'بفرما تو! تکلیفت چطور پیش میره؟', hint1Fa: 'بگو خیلی کلاس رو دوست دارم ولی یه سؤال دارم.', hint2Keywords: 'really like / question', hint3FullEn: 'I really like the class, but I have a question.', acceptedKeywords: ['like', 'question', 'good', 'busy']),
+        RoleplayStep(botEn: 'Sure, go ahead. What would you like to ask?', botFa: 'حتماً، بفرما. چه سؤالی داری؟', hint1Fa: 'بپرس مهلت نهایی کی هست.', hint2Keywords: 'when / deadline', hint3FullEn: 'When is the project deadline?', acceptedKeywords: ['when', 'deadline', 'friday', 'project']),
+      ],
+    ),
+    const RoleplayScenario(
+      id: 'commute', titleFa: 'آدرس‌پرسیدن و مترو در شهر', settingFa: 'پیدا کردن نزدیک‌ترین ایستگاه', level: 'A1+',
+      steps: [
+        RoleplayStep(botEn: 'Yes? Can I help you find a place?', botFa: 'بله؟ کمکی برای پیدا کردن جایی لازم دارید؟', hint1Fa: 'بپرس ایستگاه مترو کجاست.', hint2Keywords: 'where / subway / station', hint3FullEn: 'Excuse me, how do I get to the subway station?', acceptedKeywords: ['subway', 'station', 'underground', 'where', 'get']),
+        RoleplayStep(botEn: 'Go straight for two blocks and turn left. Do you have a ticket?', botFa: 'دو کوچه مستقیم برو و بپیچ چپ. بلیط داری؟', hint1Fa: 'بگو نه، از کجا بخرم؟', hint2Keywords: 'no / buy / ticket', hint3FullEn: 'No, where can I buy a ticket?', acceptedKeywords: ['no', 'yes', 'ticket', 'buy', 'card']),
+      ],
+    ),
+    const RoleplayScenario(
+      id: 'dorm_wifi', titleFa: 'گزارش مشکل اینترنت در خوابگاه', settingFa: 'حل مشکل قطع‌شدن وای‌فای', level: 'A2',
+      steps: [
+        RoleplayStep(botEn: 'Hello, dorm support desk. What seems to be the problem?', botFa: 'سلام، پشتیبانی خوابگاه. مشکل چیه؟', hint1Fa: 'بگو وای‌فای مدام قطع میشه.', hint2Keywords: 'wifi / keeps disconnecting', hint3FullEn: 'The Wi-Fi keeps disconnecting in my room.', acceptedKeywords: ['wifi', 'internet', 'disconnecting', 'problem', 'slow']),
+        RoleplayStep(botEn: 'I see. When did this start, and what is your room number?', botFa: 'متوجهم. از کی شروع شد و شماره اتاقت چنده؟', hint1Fa: 'بگو از دیروز، اتاق ۲۱۰.', hint2Keywords: 'yesterday / room', hint3FullEn: 'It started yesterday. My room is 210.', acceptedKeywords: ['yesterday', 'today', 'room', '210']),
+      ],
+    ),
+    const RoleplayScenario(
+      id: 'interview', titleFa: 'معرفی خود در مصاحبه کارآموزی', settingFa: 'صحبت درباره رشته و توانایی‌ها', level: 'B1',
+      steps: [
+        RoleplayStep(botEn: 'Thanks for coming in! Tell me a bit about your major and background.', botFa: 'ممنون که اومدی! کمی درباره رشته‌ات و پیشینه‌ات بگو.', hint1Fa: 'بگو رشته‌ام مهندسیه و توی یک تیم کوچک کار کردم.', hint2Keywords: 'major / worked / team', hint3FullEn: 'My major is computer engineering and I worked on a small team.', acceptedKeywords: ['major', 'worked', 'team', 'engineering', 'student']),
+        RoleplayStep(botEn: 'Great! What is your biggest goal for the next few months?', botFa: 'عالیه! بزرگ‌ترین هدفت برای چند ماه آینده چیه؟', hint1Fa: 'بگو می‌خوام مهارت‌هام رو بهتر کنم.', hint2Keywords: 'improve / skills / learn', hint3FullEn: 'I want to improve my skills and learn fast.', acceptedKeywords: ['improve', 'learn', 'goal', 'skills', 'grow']),
       ],
     ),
   ];
 
   static const List<Map<String, String>> irregularVerbs = [
     {'base': 'go', 'past': 'went', 'pp': 'gone', 'fa': 'رفتن'},
-    {'base': 'make', 'past': 'made', 'pp': 'made', 'fa': 'ساختن / انجام دادن (تصمیم/اشتباه)'},
+    {'base': 'make', 'past': 'made', 'pp': 'made', 'fa': 'ساختن / تصمیم گرفتن'},
     {'base': 'take', 'past': 'took', 'pp': 'taken', 'fa': 'گرفتن / بردن'},
-    {'base': 'get', 'past': 'got', 'pp': 'gotten', 'fa': 'به دست آوردن / رسیدن'},
+    {'base': 'get', 'past': 'got', 'pp': 'gotten / got', 'fa': 'به دست آوردن (US: gotten / UK: got)'},
     {'base': 'see', 'past': 'saw', 'pp': 'seen', 'fa': 'دیدن'},
     {'base': 'speak', 'past': 'spoke', 'pp': 'spoken', 'fa': 'صحبت کردن'},
+    {'base': 'write', 'past': 'wrote', 'pp': 'written', 'fa': 'نوشتن'},
+    {'base': 'know', 'past': 'knew', 'pp': 'known', 'fa': 'دانستن'},
   ];
 }

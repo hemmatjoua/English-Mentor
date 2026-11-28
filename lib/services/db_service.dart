@@ -13,7 +13,7 @@ class DbService {
 
   Future<void> init() async {
     final dbPath = await getDatabasesPath();
-    final path = join(dbPath, 'english_mentor_v2.db');
+    final path = join(dbPath, 'english_mentor_v4.db');
     _db = await openDatabase(
       path,
       version: 1,
@@ -78,12 +78,9 @@ class DbService {
   Future<void> _ensureFirstLaunchDate() async {
     final prefs = await SharedPreferences.getInstance();
     if (!prefs.containsKey('first_launch_date')) {
-      final now = DateTime.now();
-      final key = formatDayKey(now);
-      await prefs.setString('first_launch_date', key);
+      await prefs.setString('first_launch_date', formatDayKey(DateTime.now()));
     }
     if (!prefs.containsKey('core_weekdays')) {
-      // Default core days: Sun(7), Tue(2), Thu(4), Fri(5)
       await prefs.setStringList('core_weekdays', ['7', '2', '4', '5']);
     }
   }
@@ -115,9 +112,7 @@ class DbService {
   }
 
   Future<void> _seedInitialCards() async {
-    final count = Sqflite.firstIntValue(
-      await _db!.rawQuery('SELECT COUNT(*) FROM cards'),
-    );
+    final count = Sqflite.firstIntValue(await _db!.rawQuery('SELECT COUNT(*) FROM cards'));
     if (count == 0) {
       final batch = _db!.batch();
       final nowIso = DateTime.now().toIso8601String();
@@ -144,27 +139,50 @@ class DbService {
   }
 
   Future<void> feedLessonCardsToFsrs(LessonItem lesson) async {
+    final batch = _db!.batch();
+    final nowIso = DateTime.now().toIso8601String();
     for (final seed in lesson.srsSeeds) {
-      final existing = await _db!.query('cards', where: 'id = ?', whereArgs: [seed.id]);
-      if (existing.isEmpty) {
-        await upsertCard(SrsCard(
-          id: seed.id,
-          frontEn: seed.frontEn,
-          backFa: seed.backFa,
-          exampleEn: seed.exampleEn,
-          clozeEn: seed.clozeEn,
-          clozeAnswer: seed.clozeAnswer,
-          collocationNote: seed.collocationNote,
-          isActiveMastered: false,
-          isBookmarked: false,
-          stability: 1.0,
-          difficulty: 4.5,
-          reps: 0,
-          lapses: 0,
-          dueDate: DateTime.now(),
-        ));
-      }
+      batch.insert(
+        'cards',
+        {
+          'id': seed.id,
+          'front_en': seed.frontEn,
+          'back_fa': seed.backFa,
+          'example_en': seed.exampleEn,
+          'cloze_en': seed.clozeEn,
+          'cloze_answer': seed.clozeAnswer,
+          'collocation_note': seed.collocationNote,
+          'is_active_mastered': 0,
+          'is_bookmarked': 0,
+          'stability': 1.0,
+          'difficulty': 4.5,
+          'reps': 0,
+          'lapses': 0,
+          'due_date': nowIso,
+        },
+        conflictAlgorithm: ConflictAlgorithm.ignore,
+      );
     }
+    await batch.commit(noResult: true);
+  }
+
+  Future<void> addCustomWordToFsrs(WordInfo info) async {
+    await upsertCard(SrsCard(
+      id: 'dict_${info.word.toLowerCase()}',
+      frontEn: info.word,
+      backFa: info.persianMeaning,
+      exampleEn: info.exampleEn,
+      clozeEn: info.exampleEn.replaceAll(RegExp(info.word, caseSensitive: false), '___'),
+      clozeAnswer: info.word,
+      collocationNote: info.nuanceNote,
+      isActiveMastered: false,
+      isBookmarked: false,
+      stability: 1.0,
+      difficulty: 4.5,
+      reps: 0,
+      lapses: 0,
+      dueDate: DateTime.now(),
+    ));
   }
 
   Future<List<SrsCard>> getAllCards() async {
@@ -187,6 +205,12 @@ class DbService {
         dueDate: DateTime.parse(r['due_date'] as String),
       );
     }).toList();
+  }
+
+  Future<List<SrsCard>> getDueCards({DateTime? now}) async {
+    final all = await getAllCards();
+    final cutoff = (now ?? DateTime.now()).add(const Duration(minutes: 1));
+    return all.where((c) => !c.dueDate.isAfter(cutoff)).toList();
   }
 
   Future<void> upsertCard(SrsCard c) async {
@@ -213,6 +237,7 @@ class DbService {
   }
 
   Future<void> logTodayActivity(int addMinutes) async {
+    if (addMinutes <= 0) return;
     final now = DateTime.now();
     final key = formatDayKey(now);
     final coreDays = await getCoreWeekdays();
@@ -251,7 +276,6 @@ class DbService {
     return rows.map((r) => r['lesson_id'] as String).toSet();
   }
 
-  /// Logs error and automatically injects a remedial FSRS card if error repeats >= 2 times!
   Future<void> logErrorAndAdapt(String category, String userInput, String correction) async {
     await _db!.insert('error_history', {
       'category': category,

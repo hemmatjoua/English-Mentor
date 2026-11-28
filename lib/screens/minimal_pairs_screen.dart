@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../data/curriculum_data.dart';
 import '../services/voice_service.dart';
 import '../utils/responsive.dart';
 import '../widgets/bidi_text.dart';
@@ -11,67 +12,46 @@ class MinimalPairsScreen extends StatefulWidget {
 }
 
 class _MinimalPairsScreenState extends State<MinimalPairsScreen> {
-  final List<Map<String, String>> _pairs = const [
-    {
-      'title': 'تفاوت /θ/ و /s/',
-      'a': 'think',
-      'b': 'sink',
-      'ipaA': '/θɪŋk/',
-      'ipaB': '/sɪŋk/',
-      'tipFa': 'برای think نوک زبان را بین دندان‌ها بگذار و هوا را بیرون بده؛ در sink زبان پشت دندان است.',
-    },
-    {
-      'title': 'تفاوت /v/ و /w/',
-      'a': 'very',
-      'b': 'wary',
-      'ipaA': '/ˈveri/',
-      'ipaB': '/ˈweri/',
-      'tipFa': 'برای very دندان بالا روی لب پایین می‌آید؛ برای wary لب‌ها گرد می‌شوند بدون تماس دندان.',
-    },
-    {
-      'title': 'تفاوت /ɪ/ کوتاه و /iː/ کشیده',
-      'a': 'ship',
-      'b': 'sheep',
-      'ipaA': '/ʃɪp/',
-      'ipaB': '/ʃiːp/',
-      'tipFa': 'کلمه ship خیلی کوتاه و سریع است؛ کلمه sheep کشیده‌تر تلفظ می‌شود.',
-    },
-    {
-      'title': 'تفاوت /ð/ و /z/',
-      'a': 'breathe',
-      'b': 'breeze',
-      'ipaA': '/briːð/',
-      'ipaB': '/briːz/',
-      'tipFa': 'برای breathe زبان بین دندان‌ها با لرزش است؛ برای breeze صدای ز عادی می‌دهیم.',
-    },
-  ];
-
   int _idx = 0;
   String? _quizTarget;
   String? _quizFeedback;
+  int _quizScore = 0;
+  int _quizAttempts = 0;
 
   void _startQuiz() {
-    final p = _pairs[_idx];
-    final target = (DateTime.now().millisecond % 2 == 0) ? p['a']! : p['b']!;
+    final p = CurriculumData.minimalPairs[_idx];
+    final target = (DateTime.now().millisecond % 2 == 0) ? p.a : p.b;
     setState(() {
       _quizTarget = target;
       _quizFeedback = null;
     });
-    VoiceService.instance.speak(target, overrideRate: 0.38);
+    VoiceService.instance.speak(target, overrideMultiplier: 0.8);
+  }
+
+  void _answerQuiz(String choice) {
+    if (_quizTarget == null) return;
+    final ok = choice == _quizTarget;
+    setState(() {
+      _quizAttempts++;
+      if (ok) _quizScore++;
+      _quizFeedback = ok ? 'دقیقاً درست تشخیص دادی!' : 'اشتباه بود؛ کلمه $_quizTarget پخش شد.';
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-    final p = _pairs[_idx];
+    final pairs = CurriculumData.minimalPairs;
+    final p = pairs[_idx];
+    final cs = Theme.of(context).colorScheme;
+
     return Scaffold(
-      appBar: AppBar(title: const Text('تمرین جفت‌های کمینه (تلفظ فارسی‌زبان‌ها)')),
+      appBar: AppBar(title: Text('جفت‌های کمینه (${_idx + 1} از ${pairs.length})')),
       body: ListView(
         padding: Responsive.pagePadding(context),
         children: [
-          Text('چالش ${_idx + 1} از ${_pairs.length}: ${p['title']}',
-              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
-          const SizedBox(height: 10),
-          Text(p['tipFa']!, style: const TextStyle(fontSize: 14.5)),
+          Text(p.categoryFa, style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: cs.primary)),
+          const SizedBox(height: 8),
+          Text(p.tipFa, style: const TextStyle(fontSize: 14.5)),
           const SizedBox(height: 16),
           Row(
             children: [
@@ -82,10 +62,11 @@ class _MinimalPairsScreenState extends State<MinimalPairsScreen> {
                     padding: const EdgeInsets.all(14),
                     child: Column(
                       children: [
-                        EnText(p['a']!, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-                        EnText(p['ipaA']!, style: const TextStyle(color: Colors.grey)),
+                        EnText(p.a, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+                        EnText(p.ipaA, style: TextStyle(color: cs.onSurfaceVariant)),
+                        const SizedBox(height: 8),
                         IconButton.filledTonal(
-                          onPressed: () => VoiceService.instance.speak(p['a']!, overrideRate: 0.35),
+                          onPressed: () => VoiceService.instance.speak(p.a, overrideMultiplier: 0.75),
                           icon: const Icon(Icons.volume_up),
                         ),
                       ],
@@ -101,10 +82,11 @@ class _MinimalPairsScreenState extends State<MinimalPairsScreen> {
                     padding: const EdgeInsets.all(14),
                     child: Column(
                       children: [
-                        EnText(p['b']!, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-                        EnText(p['ipaB']!, style: const TextStyle(color: Colors.grey)),
+                        EnText(p.b, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+                        EnText(p.ipaB, style: TextStyle(color: cs.onSurfaceVariant)),
+                        const SizedBox(height: 8),
                         IconButton.filledTonal(
-                          onPressed: () => VoiceService.instance.speak(p['b']!, overrideRate: 0.35),
+                          onPressed: () => VoiceService.instance.speak(p.b, overrideMultiplier: 0.75),
                           icon: const Icon(Icons.volume_up),
                         ),
                       ],
@@ -114,7 +96,7 @@ class _MinimalPairsScreenState extends State<MinimalPairsScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 18),
           FilledButton.icon(
             onPressed: _startQuiz,
             icon: const Icon(Icons.hearing),
@@ -124,29 +106,16 @@ class _MinimalPairsScreenState extends State<MinimalPairsScreen> {
             const SizedBox(height: 12),
             Row(
               children: [
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: () => setState(() {
-                      _quizFeedback = _quizTarget == p['a'] ? 'دقیقاً درست تشخیص دادی!' : 'اشتباه بود؛ کلمه $_quizTarget پخش شد.';
-                    }),
-                    child: EnText(p['a']!),
-                  ),
-                ),
+                Expanded(child: OutlinedButton(onPressed: () => _answerQuiz(p.a), child: EnText(p.a))),
                 const SizedBox(width: 10),
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: () => setState(() {
-                      _quizFeedback = _quizTarget == p['b'] ? 'دقیقاً درست تشخیص دادی!' : 'اشتباه بود؛ کلمه $_quizTarget پخش شد.';
-                    }),
-                    child: EnText(p['b']!),
-                  ),
-                ),
+                Expanded(child: OutlinedButton(onPressed: () => _answerQuiz(p.b), child: EnText(p.b))),
               ],
             ),
           ],
           if (_quizFeedback != null) ...[
             const SizedBox(height: 10),
-            Text(_quizFeedback!, style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF1D4ED8))),
+            Text(_quizFeedback!, style: TextStyle(fontWeight: FontWeight.bold, color: cs.primary)),
+            Text('امتیاز تشخیص شما: $_quizScore از $_quizAttempts', style: const TextStyle(fontSize: 13)),
           ],
           const SizedBox(height: 24),
           Row(
@@ -154,11 +123,11 @@ class _MinimalPairsScreenState extends State<MinimalPairsScreen> {
             children: [
               TextButton(
                 onPressed: _idx > 0 ? () => setState(() { _idx--; _quizTarget = null; _quizFeedback = null; }) : null,
-                child: const Text('قبلی'),
+                child: const Text('جفت قبلی'),
               ),
               FilledButton.tonal(
-                onPressed: _idx + 1 < _pairs.length ? () => setState(() { _idx++; _quizTarget = null; _quizFeedback = null; }) : null,
-                child: const Text('چالش بعدی'),
+                onPressed: _idx + 1 < pairs.length ? () => setState(() { _idx++; _quizTarget = null; _quizFeedback = null; }) : null,
+                child: const Text('جفت بعدی'),
               ),
             ],
           ),

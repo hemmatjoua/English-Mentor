@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../services/voice_service.dart';
 import '../services/db_service.dart';
+import '../services/theme_service.dart';
 import 'placement_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -14,8 +15,7 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   String _accent = VoiceService.instance.accentLocale;
-  double _rate = VoiceService.instance.speechRate;
-  bool _leaderboardEnabled = false;
+  double _speedMult = VoiceService.instance.speedMultiplier;
   bool _softReentryEnabled = true;
   bool _remindersEnabled = true;
   Set<int> _coreWeekdays = {7, 2, 4, 5};
@@ -41,8 +41,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (!mounted) return;
     setState(() {
       _accent = VoiceService.instance.accentLocale;
-      _rate = VoiceService.instance.speechRate;
-      _leaderboardEnabled = prefs.getBool('leaderboard_enabled') ?? false;
+      _speedMult = VoiceService.instance.speedMultiplier;
       _softReentryEnabled = prefs.getBool('soft_reentry_enabled') ?? true;
       _remindersEnabled = prefs.getBool('reminders_enabled') ?? true;
       _coreWeekdays = core;
@@ -53,26 +52,31 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final dayNames = [
-      ('شنبه', 6), ('یکشنبه', 7), ('دوشنبه', 1), ('سه‌شنبه', 2), ('چهارشنبه', 3), ('پنج‌شنبه', 4), ('جمعه', 5),
-    ];
+    final dayNames = [('شنبه', 6), ('یکشنبه', 7), ('دوشنبه', 1), ('سه‌شنبه', 2), ('چهارشنبه', 3), ('پنج‌شنبه', 4), ('جمعه', 5)];
 
     return Scaffold(
       appBar: AppBar(title: const Text('تنظیمات')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          const Text('صوت و تلفظ', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF1E3A8A))),
+          SwitchListTile(
+            title: const Text('حالت شب (Dark Mode)'),
+            value: ThemeService.instance.mode.value == ThemeMode.dark,
+            onChanged: (_) async {
+              await ThemeService.instance.toggle();
+              setState(() {});
+            },
+          ),
+          const Divider(height: 24),
+          const Text('لهجه و سرعت صوت', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
           ListTile(
-            title: const Text('لهجه پیش‌فرض گوینده'),
+            title: const Text('لهجه و متن پیش‌فرض'),
             trailing: DropdownButton<String>(
               value: _accent,
               underline: const SizedBox.shrink(),
               items: const [
                 DropdownMenuItem(value: 'en-US', child: Text('آمریکایی (US)')),
                 DropdownMenuItem(value: 'en-GB', child: Text('بریتانیایی (UK)')),
-                DropdownMenuItem(value: 'en-AU', child: Text('استرالیایی (AU)')),
-                DropdownMenuItem(value: 'en-IN', child: Text('هندی (IN)')),
               ],
               onChanged: (v) async {
                 if (v == null) return;
@@ -82,21 +86,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ),
           ListTile(
-            title: const Text('سرعت پیش‌فرض پخش صوت'),
+            title: const Text('سرعت پخش پیش‌فرض'),
             subtitle: Slider(
-              value: _rate,
-              min: 0.25,
-              max: 0.65,
-              divisions: 4,
+              value: _speedMult,
+              min: 0.6,
+              max: 1.2,
+              divisions: 3,
               onChanged: (v) async {
-                await VoiceService.instance.setRate(v);
-                setState(() => _rate = v);
+                await VoiceService.instance.setSpeedMultiplier(v);
+                setState(() => _speedMult = v);
               },
             ),
-            trailing: Text('${(_rate / 0.45).toStringAsFixed(1)}x'),
+            trailing: Text('${_speedMult.toStringAsFixed(1)}x'),
+          ),
+          OutlinedButton.icon(
+            onPressed: () => VoiceService.instance.speak('Hello! Testing your selected speed and accent.'),
+            icon: const Icon(Icons.volume_up),
+            label: const Text('تست صدا و سرعت روی گوشی'),
           ),
           const Divider(height: 28),
-          const Text('تنظیم روزهای اصلی (اجباری) و اختیاری', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF1E3A8A))),
+          const Text('تبدیل روزهای اصلی و اختیاری', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
@@ -124,16 +133,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
             },
           ),
           SwitchListTile(
-            title: const Text('نمایش جدول رده‌بندی و رقابت'),
-            subtitle: const Text('برای فضای بدون استرس پیش‌فرض خاموش است'),
-            value: _leaderboardEnabled,
-            onChanged: (v) async {
-              final prefs = await SharedPreferences.getInstance();
-              await prefs.setBool('leaderboard_enabled', v);
-              setState(() => _leaderboardEnabled = v);
-            },
-          ),
-          SwitchListTile(
             title: const Text('یادآور روزهای اصلی'),
             value: _remindersEnabled,
             onChanged: (v) async {
@@ -143,37 +142,29 @@ class _SettingsScreenState extends State<SettingsScreen> {
             },
           ),
           const Divider(height: 28),
-          const Text('هوش مصنوعی آنلاین اختیاری (Gemini API)', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF1E3A8A))),
+          const Text('مکالمه آزاد آنلاین (Gemini + Cloudflare Worker)', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
           const SizedBox(height: 8),
           Directionality(
             textDirection: TextDirection.ltr,
-            child: TextField(
-              controller: _apiKeyCtrl,
-              decoration: const InputDecoration(border: OutlineInputBorder(), labelText: 'Gemini API Key (Optional)'),
-            ),
+            child: TextField(controller: _apiKeyCtrl, decoration: const InputDecoration(border: OutlineInputBorder(), labelText: 'Gemini API Key (Optional)')),
           ),
           const SizedBox(height: 10),
           Directionality(
             textDirection: TextDirection.ltr,
-            child: TextField(
-              controller: _baseUrlCtrl,
-              decoration: const InputDecoration(border: OutlineInputBorder(), labelText: 'Proxy Base URL (Optional, for Iran)'),
-            ),
+            child: TextField(controller: _baseUrlCtrl, decoration: const InputDecoration(border: OutlineInputBorder(), labelText: 'Cloudflare Worker URL (Without VPN)')),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           FilledButton.tonal(
             onPressed: () async {
               final prefs = await SharedPreferences.getInstance();
               await prefs.setString('gemini_api_key', _apiKeyCtrl.text.trim());
               await prefs.setString('gemini_base_url', _baseUrlCtrl.text.trim());
-              if (context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تنظیمات AI ذخیره شد.')));
-              }
+              if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تنظیمات AI ذخیره شد.')));
             },
             child: const Text('ذخیره تنظیمات AI'),
           ),
           const Divider(height: 28),
-          const Text('پشتیبان‌گیری آفلاین (JSON)', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF1E3A8A))),
+          const Text('پشتیبان‌گیری آفلاین (JSON)', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
           const SizedBox(height: 8),
           Row(
             children: [
@@ -182,9 +173,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   onPressed: () async {
                     final jsonStr = await DbService.instance.exportBackupJson();
                     await Clipboard.setData(ClipboardData(text: jsonStr));
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('فایل پشتیبان در کلیپ‌بورد کپی شد!')));
-                    }
+                    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('در کلیپ‌بورد کپی شد!')));
                   },
                   icon: const Icon(Icons.copy),
                   label: const Text('کپی بکاپ'),
@@ -197,21 +186,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     final clip = await Clipboard.getData('text/plain');
                     if (clip?.text != null && clip!.text!.isNotEmpty) {
                       await DbService.instance.importBackupJson(clip.text!);
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('بکاپ با موفقیت بازیابی شد!')));
-                      }
+                      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('بکاپ بازیابی شد!')));
                     }
                   },
                   icon: const Icon(Icons.restore),
-                  label: const Text('بازیابی از کلیپ‌بورد'),
+                  label: const Text('بازیابی'),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
           ListTile(
             leading: const Icon(Icons.quiz_outlined),
-            title: const Text('اجرای مجدد آزمون تعیین سطح'),
+            title: const Text('اجرای مجدد آزمون تعیین سطح تحلیلی'),
             onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PlacementScreen())),
           ),
         ],

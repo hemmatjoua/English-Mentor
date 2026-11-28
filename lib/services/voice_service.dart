@@ -17,37 +17,58 @@ class VoiceService {
 
   SharedPreferences? _prefs;
   bool _sttAvailable = false;
-  double speechRate = 0.45;
+  bool hasUsVoice = true;
+  bool hasUkVoice = true;
+
+  /// UI speed multiplier: 0.6 (very slow), 0.8 (slow), 1.0 (normal), 1.2 (fast)
+  double speedMultiplier = 1.0;
   String accentLocale = 'en-US';
   String? lastRecordedPath;
 
   Future<void> init() async {
     _prefs = await SharedPreferences.getInstance();
     accentLocale = _prefs!.getString('accent_locale') ?? 'en-US';
-    speechRate = _prefs!.getDouble('speech_rate') ?? 0.45;
-    await _tts.setLanguage(accentLocale);
-    await _tts.setSpeechRate(speechRate);
-    await _tts.setPitch(1.0);
+    if (accentLocale != 'en-US' && accentLocale != 'en-GB') {
+      accentLocale = 'en-US';
+    }
+    speedMultiplier = _prefs!.getDouble('speed_multiplier') ?? 1.0;
+    await _applyTtsSettings();
     await _tts.awaitSpeakCompletion(true);
+    await checkInstalledVoices();
     _sttAvailable = await _stt.initialize();
   }
 
+  Future<void> checkInstalledVoices() async {
+    try {
+      hasUsVoice = await _tts.isLanguageAvailable('en-US') == true;
+      hasUkVoice = await _tts.isLanguageAvailable('en-GB') == true;
+    } catch (_) {}
+  }
+
+  double _toEngineRate(double mult) => (mult * 0.48).clamp(0.22, 0.75);
+
+  Future<void> _applyTtsSettings() async {
+    await _tts.setLanguage(accentLocale);
+    await _tts.setSpeechRate(_toEngineRate(speedMultiplier));
+    await _tts.setPitch(1.0);
+  }
+
   Future<void> setAccent(String locale) async {
-    accentLocale = locale;
-    await _prefs?.setString('accent_locale', locale);
-    await _tts.setLanguage(locale);
+    accentLocale = (locale == 'en-GB') ? 'en-GB' : 'en-US';
+    await _prefs?.setString('accent_locale', accentLocale);
+    await _tts.setLanguage(accentLocale);
   }
 
-  Future<void> setRate(double rate) async {
-    speechRate = rate;
-    await _prefs?.setDouble('speech_rate', rate);
-    await _tts.setSpeechRate(rate);
+  Future<void> setSpeedMultiplier(double mult) async {
+    speedMultiplier = mult.clamp(0.6, 1.2);
+    await _prefs?.setDouble('speed_multiplier', speedMultiplier);
+    await _tts.setSpeechRate(_toEngineRate(speedMultiplier));
   }
 
-  Future<void> speak(String text, {double? overrideRate}) async {
+  Future<void> speak(String text, {double? overrideMultiplier}) async {
     await _tts.stop();
     await _tts.setLanguage(accentLocale);
-    await _tts.setSpeechRate(overrideRate ?? speechRate);
+    await _tts.setSpeechRate(_toEngineRate(overrideMultiplier ?? speedMultiplier));
     await _tts.speak(text);
   }
 
@@ -57,10 +78,6 @@ class VoiceService {
     if (_stt.isListening) {
       await _stt.stop();
     }
-  }
-
-  Future<void> stopSpeaking() async {
-    await _tts.stop();
   }
 
   Future<void> startRecordingSample() async {
@@ -96,11 +113,9 @@ class VoiceService {
     if (!_sttAvailable) return;
     await _stt.listen(
       localeId: accentLocale,
-      listenFor: const Duration(seconds: 15),
+      listenFor: const Duration(seconds: 20),
       pauseFor: const Duration(seconds: 2),
-      onResult: (res) {
-        onResult(res.recognizedWords, res.finalResult);
-      },
+      onResult: (res) => onResult(res.recognizedWords, res.finalResult),
     );
   }
 

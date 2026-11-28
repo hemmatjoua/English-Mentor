@@ -1,7 +1,7 @@
 name: english_mentor
-description: Universal offline-first Persian-to-English adaptive learning app with FSRS, 30-day calendar & charts, 4-skill structured lessons, continuous voice roleplay, and diagnostic feedback.
+description: English Mentor v4.0 - Complete offline-first Persian-to-English adaptive learning app.
 publish_to: 'none'
-version: 2.0.0+2
+version: 4.0.0+4
 
 environment:
   sdk: '>=3.2.0 <4.0.0'

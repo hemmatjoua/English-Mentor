@@ -17,6 +17,7 @@ class _CalendarAnalyticsScreenState extends State<CalendarAnalyticsScreen> {
   int _activeWords = 0;
   int _passiveWords = 0;
   int _doneLessons = 0;
+  int _selectedMonth = 1; // 1 = days 1..30, 2 = days 31..60, 3 = days 61..90
 
   @override
   void initState() {
@@ -44,50 +45,71 @@ class _CalendarAnalyticsScreenState extends State<CalendarAnalyticsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
     final today = DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day);
-    final days = List.generate(30, (i) => _startDate.add(Duration(days: i)));
-    final totalMinutes = _activity.values.fold<int>(0, (a, b) => a + b);
-    final attendedCount = _activity.length;
+    final offsetDays = (_selectedMonth - 1) * 30;
+    final monthDays = List.generate(30, (i) => _startDate.add(Duration(days: offsetDays + i)));
+
+    int monthMinutes = 0;
+    int monthAttended = 0;
+    int monthCoreMissed = 0;
+    for (final d in monthDays) {
+      final key = DbService.formatDayKey(d);
+      final mins = _activity[key] ?? 0;
+      if (mins > 0) {
+        monthMinutes += mins;
+        monthAttended++;
+      } else if (d.isBefore(today) && _coreDays.contains(d.weekday)) {
+        monthCoreMissed++;
+      }
+    }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('تقویم و نمودار ۳۰ روزه')),
+      appBar: AppBar(title: const Text('تحلیل ماهانه و نمودار ۳۰ روزه')),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(
           padding: Responsive.pagePadding(context),
           children: [
+            SegmentedButton<int>(
+              segments: const [
+                ButtonSegment(value: 1, label: Text('ماه ۱')),
+                ButtonSegment(value: 2, label: Text('ماه ۲')),
+                ButtonSegment(value: 3, label: Text('ماه ۳')),
+              ],
+              selected: {_selectedMonth},
+              onSelectionChanged: (s) => setState(() => _selectedMonth = s.first),
+            ),
+            const SizedBox(height: 14),
             Card(
               elevation: 0,
-              color: const Color(0xFFEFF6FF),
+              color: cs.primaryContainer,
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'شروع مسیر از تاریخ: ${DbService.formatDayKey(_startDate)}',
-                      style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF1E3A8A)),
-                    ),
+                    Text('آمار دقیق ماه $_selectedMonth (از تاریخ ${DbService.formatDayKey(monthDays.first)})',
+                        style: TextStyle(fontWeight: FontWeight.bold, color: cs.onPrimaryContainer)),
                     const SizedBox(height: 6),
-                    Text('روزهای تیک‌خورده: $attendedCount روز • مجموع تمرین: $totalMinutes دقیقه'),
+                    Text('حضور: $monthAttended روز • غیبت روز اصلی: $monthCoreMissed روز • مجموع: $monthMinutes دقیقه',
+                        style: TextStyle(color: cs.onPrimaryContainer)),
                     const SizedBox(height: 4),
-                    Text('واژگان فعال: $_activeWords | شناخت منفعل: $_passiveWords'),
+                    Text('واژگان فعال: $_activeWords | شناخت منفعل: $_passiveWords',
+                        style: TextStyle(color: cs.onPrimaryContainer)),
                     const SizedBox(height: 10),
-                    Text('پیشرفت کلی مسیر ۳ ماهه (A0 تا A2+): $_doneLessons از ${CurriculumData.lessons.length} درس'),
+                    Text('پیشرفت مسیر ۳ ماهه (A0 تا A2+): $_doneLessons از ${CurriculumData.lessons.length} درس',
+                        style: TextStyle(color: cs.onPrimaryContainer, fontWeight: FontWeight.w600)),
                     const SizedBox(height: 6),
-                    LinearProgressIndicator(value: CurriculumData.lessons.isEmpty ? 0 : _doneLessons / CurriculumData.lessons.length),
+                    LinearProgressIndicator(value: _doneLessons / CurriculumData.lessons.length),
                   ],
                 ),
               ),
             ),
             const SizedBox(height: 16),
-            const Text('تقویم ۳۰ روزه حضور (بدون صفرشدن پیشرفت)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-            const SizedBox(height: 6),
-            const Text(
-              'سبز = تمرین انجام‌شده | ضربدر = غیبت در روز اصلی (پیشرفت حفظ می‌شود) | خط تیره = روز اختیاری',
-              style: TextStyle(fontSize: 12.5, color: Color(0xFF475569)),
-            ),
-            const SizedBox(height: 12),
+            const Text('تقویم ۳۰ روزه (سبز = انجام‌شده | ضربدر = غیبت روز اصلی | خط تیره = اختیاری)',
+                style: TextStyle(fontSize: 12.5)),
+            const SizedBox(height: 10),
             GridView.builder(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
@@ -97,74 +119,68 @@ class _CalendarAnalyticsScreenState extends State<CalendarAnalyticsScreen> {
                 mainAxisSpacing: 8,
                 childAspectRatio: 0.9,
               ),
-              itemCount: days.length,
+              itemCount: monthDays.length,
               itemBuilder: (_, i) {
-                final d = days[i];
+                final d = monthDays[i];
                 final key = DbService.formatDayKey(d);
                 final mins = _activity[key] ?? 0;
-                final isPastOrToday = !d.isAfter(today);
                 final isCore = _coreDays.contains(d.weekday);
 
-                Color bg = const Color(0xFFF1F5F9);
-                Widget icon = const Text('-', style: TextStyle(color: Color(0xFF94A3B8)));
+                Color bg = cs.surfaceContainerHighest;
+                Widget icon = Text('-', style: TextStyle(color: cs.onSurfaceVariant));
 
                 if (mins > 0) {
-                  bg = const Color(0xFFDCFCE7);
-                  icon = const Icon(Icons.check, color: Color(0xFF15803D), size: 18);
-                } else if (isPastOrToday && d.isBefore(today)) {
-                  if (isCore) {
-                    bg = const Color(0xFFFEE2E2);
-                    icon = const Icon(Icons.close, color: Color(0xFFB91C1C), size: 16);
-                  }
+                  bg = Colors.green.withValues(alpha: 0.22);
+                  icon = const Icon(Icons.check, color: Colors.green, size: 18);
+                } else if (d.isBefore(today) && isCore) {
+                  bg = cs.errorContainer;
+                  icon = Icon(Icons.close, color: cs.onErrorContainer, size: 16);
                 }
 
-                return Semantics(
-                  label: 'روز ${i + 1}',
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: bg,
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                        color: key == DbService.formatDayKey(today) ? const Color(0xFF1D4ED8) : const Color(0xFFE2E8F0),
-                        width: key == DbService.formatDayKey(today) ? 2 : 1,
-                      ),
+                return Container(
+                  decoration: BoxDecoration(
+                    color: bg,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: key == DbService.formatDayKey(today) ? cs.primary : cs.outlineVariant,
+                      width: key == DbService.formatDayKey(today) ? 2 : 1,
                     ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text('روز ${i + 1}', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600)),
-                        const SizedBox(height: 2),
-                        icon,
-                      ],
-                    ),
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text('روز ${offsetDays + i + 1}', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600)),
+                      const SizedBox(height: 2),
+                      icon,
+                    ],
                   ),
                 );
               },
             ),
-            const SizedBox(height: 24),
-            const Text('نمودار میله‌ای دقیقه تمرین در ۳۰ روز', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-            const SizedBox(height: 12),
+            const SizedBox(height: 20),
+            const Text('نمودار میله‌ای دقیقه تمرین در این ماه', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+            const SizedBox(height: 10),
             Container(
-              height: 160,
+              height: 150,
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: cs.surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(color: cs.outlineVariant),
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
-                children: days.map((d) {
+                children: monthDays.map((d) {
                   final key = DbService.formatDayKey(d);
                   final mins = _activity[key] ?? 0;
-                  final h = (mins.clamp(0, 45) / 45) * 110;
+                  final h = (mins.clamp(0, 45) / 45) * 105;
                   return Expanded(
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 1.5),
                       child: Container(
                         height: mins > 0 ? (h < 8 ? 8 : h) : 3,
                         decoration: BoxDecoration(
-                          color: mins > 0 ? const Color(0xFF1D4ED8) : const Color(0xFFE2E8F0),
+                          color: mins > 0 ? cs.primary : cs.outlineVariant,
                           borderRadius: BorderRadius.circular(3),
                         ),
                       ),

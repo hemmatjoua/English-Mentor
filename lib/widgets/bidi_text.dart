@@ -11,11 +11,7 @@ class EnText extends StatelessWidget {
   Widget build(BuildContext context) {
     return Directionality(
       textDirection: TextDirection.ltr,
-      child: Text(
-        text,
-        style: style,
-        textAlign: textAlign ?? TextAlign.left,
-      ),
+      child: Text(text, style: style, textAlign: textAlign ?? TextAlign.left),
     );
   }
 }
