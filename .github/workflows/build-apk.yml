@@ -1,4 +1,4 @@
-name: Build Universal Android APK
+name: Build Universal Android APK v4
 
 on:
   push:
@@ -55,5 +55,5 @@ jobs:
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: english-mentor-apk
+          name: english-mentor-v4-apk
           path: build/app/outputs/flutter-apk/app-release.apk
