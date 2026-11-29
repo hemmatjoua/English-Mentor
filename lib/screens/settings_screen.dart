@@ -149,16 +149,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
             },
           ),
           const Divider(height: 28),
-          const Text('مکالمه آزاد آنلاین (Gemini + Cloudflare Worker)', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+          const Text('مکالمه آزاد آنلاین (فقط با کلادفلر — بدون نیاز به جمنای)', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
           const SizedBox(height: 8),
           Directionality(
             textDirection: TextDirection.ltr,
-            child: TextField(controller: _apiKeyCtrl, decoration: const InputDecoration(border: OutlineInputBorder(), labelText: 'Gemini API Key (Optional)')),
+            child: TextField(controller: _apiKeyCtrl, decoration: const InputDecoration(border: OutlineInputBorder(), labelText: 'Gemini API Key (اختیاری - اگر فقط کلادفلر داری خالی بگذار)')),
           ),
           const SizedBox(height: 10),
           Directionality(
             textDirection: TextDirection.ltr,
-            child: TextField(controller: _baseUrlCtrl, decoration: const InputDecoration(border: OutlineInputBorder(), labelText: 'Cloudflare Worker URL (Without VPN)')),
+            child: TextField(controller: _baseUrlCtrl, decoration: const InputDecoration(border: OutlineInputBorder(), labelText: 'آدرس Cloudflare Worker (کافی است همین را وارد کنی)')),
           ),
           const SizedBox(height: 8),
           FilledButton.tonal(
