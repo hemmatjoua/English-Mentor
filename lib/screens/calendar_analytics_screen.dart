@@ -71,14 +71,16 @@ class _CalendarAnalyticsScreenState extends State<CalendarAnalyticsScreen> {
         child: ListView(
           padding: Responsive.pagePadding(context),
           children: [
-            SegmentedButton<int>(
-              segments: const [
-                ButtonSegment(value: 1, label: Text('ماه ۱')),
-                ButtonSegment(value: 2, label: Text('ماه ۲')),
-                ButtonSegment(value: 3, label: Text('ماه ۳')),
-              ],
-              selected: {_selectedMonth},
-              onSelectionChanged: (s) => setState(() => _selectedMonth = s.first),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: SegmentedButton<int>(
+                segments: List.generate(
+                  9,
+                  (i) => ButtonSegment(value: i + 1, label: Text('ماه ${i + 1}')),
+                ),
+                selected: {_selectedMonth},
+                onSelectionChanged: (s) => setState(() => _selectedMonth = s.first),
+              ),
             ),
             const SizedBox(height: 14),
             Card(
@@ -98,7 +100,7 @@ class _CalendarAnalyticsScreenState extends State<CalendarAnalyticsScreen> {
                     Text('واژگان فعال: $_activeWords | شناخت منفعل: $_passiveWords',
                         style: TextStyle(color: cs.onPrimaryContainer)),
                     const SizedBox(height: 10),
-                    Text('پیشرفت مسیر ۳ ماهه (A0 تا A2+): $_doneLessons از ${CurriculumData.lessons.length} درس',
+                    Text('پیشرفت مسیر ۹ ماهه (A0 تا C1): $_doneLessons از ${CurriculumData.lessons.length} درس',
                         style: TextStyle(color: cs.onPrimaryContainer, fontWeight: FontWeight.w600)),
                     const SizedBox(height: 6),
                     LinearProgressIndicator(value: _doneLessons / CurriculumData.lessons.length),

@@ -31,6 +31,7 @@ class _RoleplayScreenState extends State<RoleplayScreen> {
   bool _sessionActive = false;
   bool _listening = false;
   bool _showSummary = false;
+  String? _aiStatusNote;
   final List<_TurnRecord> _transcript = [];
 
   @override
@@ -92,14 +93,19 @@ class _RoleplayScreenState extends State<RoleplayScreen> {
       learnedVocabulary: learnedVocab,
     );
 
-    if (onlineReply != null && _sessionActive) {
-      setState(() => _transcript.add(_TurnRecord(speaker: 'هوش مصنوعی (آزاد)', text: onlineReply)));
-      await VoiceService.instance.speak(onlineReply);
+    if (onlineReply.replyText != null && _sessionActive) {
+      setState(() {
+        _aiStatusNote = 'متصل به هوش مصنوعی آزاد (Gemini)';
+        _transcript.add(_TurnRecord(speaker: 'هوش مصنوعی (آزاد)', text: onlineReply.replyText!));
+      });
+      await VoiceService.instance.speak(onlineReply.replyText!);
       if (_sessionActive) await _listenUserTurn();
       return;
     }
 
-    // Unlimited offline continuation across scenarios until user taps End!
+    if (onlineReply.errorMessageFa != null && mounted) {
+      setState(() => _aiStatusNote = '${onlineReply.errorMessageFa} (در حال استفاده از حالت آفلاین)');
+    }
     _stepIdx += 1;
     _hintLevel = 0;
     await _playBotTurnAndListen();
@@ -189,6 +195,10 @@ class _RoleplayScreenState extends State<RoleplayScreen> {
             if (_hintLevel >= 1) Text('پله ۱: ${step.hint1Fa}', style: TextStyle(color: cs.secondary)),
             if (_hintLevel >= 2) EnText('Keywords: ${step.hint2Keywords}', style: TextStyle(color: cs.primary)),
             if (_hintLevel >= 3) EnText('Model: ${step.hint3FullEn}', style: const TextStyle(fontWeight: FontWeight.bold)),
+          ],
+          if (_aiStatusNote != null) ...[
+            const SizedBox(height: 8),
+            Text(_aiStatusNote!, style: TextStyle(fontSize: 12.5, color: cs.primary, fontWeight: FontWeight.w600)),
           ],
           const SizedBox(height: 14),
           ..._transcript.map((t) {

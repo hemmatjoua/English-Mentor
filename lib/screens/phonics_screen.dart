@@ -11,7 +11,9 @@ class PhonicsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('آواشناسی و خواندن ترکیبات حروف')),
-      body: ListView(
+      body: SafeArea(
+        top: false,
+        child: ListView(
         padding: Responsive.pagePadding(context),
         children: [
           const Text(
@@ -40,6 +42,7 @@ class PhonicsScreen extends StatelessWidget {
                 ),
               )),
         ],
+      ),
       ),
     );
   }

@@ -166,9 +166,9 @@ class CurriculumData {
     return map;
   }
 
-  static final List<LessonItem> lessons = _build48Lessons();
+  static final List<LessonItem> lessons = _build144Lessons();
 
-  static List<LessonItem> _build48Lessons() {
+  static List<LessonItem> _build144Lessons() {
     final themes = [
       ('کافه و نوشیدنی', 'A0', 'Can I grab an iced coffee?', 'Can I have an iced coffee, please?', 'می‌تونم یک قهوه یخ‌دار بگیرم؟', 'درخواست مودبانه با Can I', 'برای درخواست محترمانه در کافه و فروشگاه از Can I یا Could I استفاده می‌کنیم.', 'Can I have a small tea, please?'),
       ('معرفی خود و رشته', 'A0', 'What is your major?', 'What is your major?', 'رشته تحصیلی‌ات چیه؟', 'فعل to be (am/is/are)', 'برای معرفی اسم، شغل و رشته از am/is/are استفاده کن و فعل اضافه نگذار.', 'My major is engineering.'),
@@ -182,10 +182,16 @@ class CurriculumData {
       ('تلفن و پشتیبانی', 'A2', 'The Wi-Fi keeps disconnecting.', 'The Wi-Fi keeps disconnecting.', 'وای‌فای مدام قطع میشه.', 'فعل keep + ing', 'برای بیان اتفاقی که مدام تکرار می‌شود و آزاردهنده است از keep + verb-ing استفاده می‌کنیم.', 'It keeps crashing every hour.'),
       ('تجربه گذشته', 'A2', 'I worked on a small team.', 'I worked on a small team.', 'توی یک تیم کوچک کار کردم.', 'گذشته ساده (Simple Past)', 'برای کارهای تمام‌شده در گذشته از شکل گذشته فعل (worked / went / made) استفاده کن.', 'Yesterday I went to the campus.'),
       ('مصاحبه و هدف', 'A2+', 'I have gotten better at speaking.', 'I have got better at speaking.', 'در صحبت کردن بهتر شده‌ام.', 'حال کامل (Present Perfect)', 'برای پیشرفتی که از گذشته شروع شده و الان اثرش هست از have/has + p.p استفاده کن.', 'I have learned over 200 phrases.'),
+      ('بیان عقیده و استدلال', 'B1', 'From my perspective, consistency matters most.', 'In my view, consistency matters most.', 'از دید من، استمرار از همه مهم‌تر است.', 'ساختارهای بیان نظر (B1)', 'برای بیان نظر حرفه‌ای به جای I think ساده از From my perspective یا In my view استفاده کن.', 'I strongly believe practice builds confidence.'),
+      ('شرطی‌های واقعی و فرضی', 'B1+', 'If I had more time, I would practice daily.', 'If I had more time, I would practise daily.', 'اگر وقت بیشتری داشتم، هر روز تمرین می‌کردم.', 'جملات شرطی نوع دوم (Second Conditional)', 'برای موقعیت‌های فرضی حال از If + گذشته ساده ... would + فعل ساده استفاده کن.', 'If you practiced daily, you would speak faster.'),
+      ('مجهول و ایمیل اداری', 'B2', 'The report was submitted before the deadline.', 'The report was submitted prior to the deadline.', 'گزارش قبل از مهلت نهایی ارسال شد.', 'ساختار مجهول (Passive Voice)', 'وقتی عمل مهم‌تر از انجام‌دهنده است از was/were + p.p استفاده کن.', 'Your application is being reviewed right now.'),
+      ('بحث تحلیلی و مقایسه', 'B2+', 'Although the schedule is tight, results are clear.', 'Despite the tight schedule, results are clear.', 'اگرچه برنامه فشرده است، نتایج مشخص‌اند.', 'کلمات ربط متضاد (Although vs Despite)', 'بعد از Although جمله کامل می‌آید، اما بعد از Despite اسم یا عبارت اسمی می‌آوریم.', 'Despite the noise, he stayed focused.'),
+      ('مذاکره و متقاعدسازی', 'C1', 'Would you be open to reconsidering the timeline?', 'Might you consider revisiting the timeline?', 'آیا مایلید در زمان‌بندی تجدیدنظر کنید؟', 'ساختارهای دیپلماتیک و محترمانه (C1)', 'در سطح C1 برای درخواست حساس به جای پرسش مستقیم از Would you be open to + ing استفاده می‌شود.', 'We could explore a more flexible arrangement.'),
+      ('ارائه تخصصی و جمع‌بندی', 'C1', 'To put it concisely, the data supports our hypothesis.', 'In essence, the evidence backs our hypothesis.', 'به‌طور خلاصه، داده‌ها فرضیه ما را تایید می‌کنند.', 'واژگان آکادمیک و جمع‌بندی (C1)', 'در ارائه‌های تخصصی از عبارات To put it concisely و In essence برای نتیجه‌گیری دقیق استفاده کن.', 'This trend underscores the need for adaptation.'),
     ];
 
     final result = <LessonItem>[];
-    for (int i = 0; i < 48; i++) {
+    for (int i = 0; i < 144; i++) {
       final t = themes[i % themes.length];
       final week = (i ~/ 4) + 1;
       final dayInWeek = (i % 4) + 1;
@@ -260,11 +266,11 @@ class CurriculumData {
           'See you on Tuesday morning.',
         ],
         gateExam: [
-          GateQuestion(promptFa: 'کدام عبارت معادل درست «${t.$5}» است؟', audioEn: t.$3, options: [t.$3, 'I am very want this.', 'Give me now.'], correctIndex: 0),
-          GateQuestion(promptFa: 'در جمله «خیلی دوستش دارم» کدام کلمه درست است؟', audioEn: 'I really like it.', options: ['I very like it.', 'I really like it.', 'I am like it.'], correctIndex: 1),
-          GateQuestion(promptFa: 'برای «تصمیم گرفتن» کدام فعل صحیح است؟', options: ['do a decision', 'make a decision', 'say a decision'], correctIndex: 1),
-          GateQuestion(promptFa: 'در جمله «من موافقم» کدام ساختار درست است؟', options: ['I am agree.', 'I agree.', 'I agreeing.'], correctIndex: 1),
-          GateQuestion(promptFa: 'مفهوم جمله «${t.$8}» مربوط به کدام بخش است؟', audioEn: t.$8, options: [t.$6, 'حذف فاعل', 'جمله سؤالی منفی'], correctIndex: 0),
+          GateQuestion(promptFa: '۱. صوت را بشنو؛ معادل فارسی عبارت «${t.$3}» چیست؟', audioEn: t.$3, options: [t.$5, 'ساعت چند است؟', 'من دیروز رفتم'], correctIndex: 0),
+          GateQuestion(promptFa: '۲. جمله کلیدی گرامر «${t.$6}» کدام است؟', audioEn: t.$8, options: ['I am agree with this.', t.$8, 'She very like coffee.'], correctIndex: 1),
+          GateQuestion(promptFa: '۳. اگر بخواهی در مکالمه ${t.$1} لحن رسمی‌تری داشته باشی کدام را می‌گویی؟', options: ['Give me that!', 'Could you please assist me with this? (${t.$4})', 'No way!'], correctIndex: 1),
+          GateQuestion(promptFa: '۴. در داستان این درس، دلیل پیشرفت زبان‌آموز چه بوده است؟', options: ['ترجمه کلمه‌به‌کلمه', 'تمرین منظم ۴ روز اصلی در هفته و یادداشت عبارات', 'حذف مرورهای هفتگی'], correctIndex: 1),
+          GateQuestion(promptFa: '۵. کدام نکته با موضوع «${t.$6}» هم‌خوانی دارد؟', options: [t.$7, 'استفاده از very قبل از like', 'حذف کامل فعل در جمله'], correctIndex: 0),
         ],
         srsSeeds: [
           SrsSeed(

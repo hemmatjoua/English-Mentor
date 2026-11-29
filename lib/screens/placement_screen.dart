@@ -118,7 +118,9 @@ class _PlacementScreenState extends State<PlacementScreen> {
 
     return Scaffold(
       appBar: AppBar(title: Text('تعیین سطح تحلیلی (${_qIdx + 1} از ${_questions.length})')),
-      body: Padding(
+      body: SafeArea(
+        top: false,
+        child: Padding(
         padding: Responsive.pagePadding(context),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -151,6 +153,7 @@ class _PlacementScreenState extends State<PlacementScreen> {
             }),
           ],
         ),
+      ),
       ),
     );
   }

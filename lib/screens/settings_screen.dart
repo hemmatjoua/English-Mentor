@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../services/voice_service.dart';
 import '../services/db_service.dart';
 import '../services/theme_service.dart';
+import '../services/ai_tutor_service.dart';
 import 'placement_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -56,16 +57,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('تنظیمات')),
-      body: ListView(
+      body: SafeArea(
+        top: false,
+        child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          SwitchListTile(
-            title: const Text('حالت شب (Dark Mode)'),
-            value: ThemeService.instance.mode.value == ThemeMode.dark,
-            onChanged: (_) async {
-              await ThemeService.instance.toggle();
-              setState(() {});
-            },
+          ListTile(
+            leading: Icon(ThemeService.instance.modeIcon),
+            title: const Text('حالت نمایش (سیستم / روز / شب)'),
+            subtitle: Text('وضعیت فعلی: ${ThemeService.instance.modeLabelFa}'),
+            trailing: FilledButton.tonal(
+              onPressed: () async {
+                await ThemeService.instance.cycleMode();
+                setState(() {});
+              },
+              child: const Text('تغییر'),
+            ),
           ),
           const Divider(height: 24),
           const Text('لهجه و سرعت صوت', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
@@ -159,9 +166,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
               final prefs = await SharedPreferences.getInstance();
               await prefs.setString('gemini_api_key', _apiKeyCtrl.text.trim());
               await prefs.setString('gemini_base_url', _baseUrlCtrl.text.trim());
-              if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تنظیمات AI ذخیره شد.')));
+              final testRes = await AiTutorService.testConnection();
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    backgroundColor: testRes.replyText != null ? Colors.green : Colors.red,
+                    content: Text(testRes.replyText ?? testRes.errorMessageFa ?? 'خطای نامشخص'),
+                  ),
+                );
+              }
             },
-            child: const Text('ذخیره تنظیمات AI'),
+            child: const Text('ذخیره و تست اتصال کلادفلر / جمنای'),
           ),
           const Divider(height: 28),
           const Text('پشتیبان‌گیری آفلاین (JSON)', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
@@ -202,6 +217,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PlacementScreen())),
           ),
         ],
+      ),
       ),
     );
   }

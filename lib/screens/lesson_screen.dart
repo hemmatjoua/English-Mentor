@@ -27,6 +27,7 @@ class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderSt
   bool _listeningStt = false;
   String _spokenText = '';
   int _speakIdx = 0;
+  late bool _showTranslations;
 
   int _puzzleIdx = 0;
   final List<String> _selectedPuzzle = [];
@@ -47,7 +48,13 @@ class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderSt
   @override
   void initState() {
     super.initState();
+    _showTranslations = widget.lesson.order <= 16;
     _tabs = TabController(length: 6, vsync: this);
+    _tabs.addListener(() {
+      if (_tabs.indexIsChanging) {
+        VoiceService.instance.stopAll();
+      }
+    });
     _availablePuzzle = List<String>.from(widget.lesson.puzzleSets[0])..shuffle();
     _focusTimer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) setState(() => _elapsedSeconds++);
@@ -141,11 +148,10 @@ class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderSt
 
   @override
   Widget build(BuildContext context) {
-    final timerStr = '${(_elapsedSeconds ~/ 60).toString().padLeft(2, '0')}:${(_elapsedSeconds % 60).toString().padLeft(2, '0')}';
-
+    
     return Scaffold(
       appBar: AppBar(
-        title: Text('${widget.lesson.titleFa} ($timerStr)', style: const TextStyle(fontSize: 15.5)),
+        title: Text(widget.lesson.titleFa, style: const TextStyle(fontSize: 15.5)),
         actions: [
           PopupMenuButton<String>(
             tooltip: 'تغییر لهجه و متن',
@@ -173,7 +179,9 @@ class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderSt
           ],
         ),
       ),
-      body: Column(
+      body: SafeArea(
+        top: false,
+        child: Column(
         children: [
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
@@ -217,12 +225,13 @@ class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderSt
           ),
         ],
       ),
+      ),
     );
   }
 
   Widget _buildVocabTab() {
     return ListView(
-      padding: Responsive.pagePadding(context),
+      padding: Responsive.pagePadding(context).copyWith(bottom: 36),
       children: [
         const Text('گام اول: پیش‌زمینه واژگان (قبل از مکالمه)', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
         const SizedBox(height: 8),
@@ -255,7 +264,7 @@ class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderSt
 
   Widget _buildGrammarTab() {
     return ListView(
-      padding: Responsive.pagePadding(context),
+      padding: Responsive.pagePadding(context).copyWith(bottom: 36),
       children: [
         Text(widget.lesson.grammarTitleFa, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
         const SizedBox(height: 10),
@@ -293,9 +302,19 @@ class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderSt
     final reg = widget.lesson.registerVariant;
 
     return ListView(
-      padding: Responsive.pagePadding(context),
+      padding: Responsive.pagePadding(context).copyWith(bottom: 36),
       children: [
-        const Text('روی هر کلمه انگلیسی بزن تا دیکشنری لمسی باز شود:', style: TextStyle(fontSize: 13)),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const Expanded(child: Text('حالت غوطه‌وری: لمس هر کلمه = دیکشنری', style: TextStyle(fontSize: 13))),
+            TextButton.icon(
+              onPressed: () => setState(() => _showTranslations = !_showTranslations),
+              icon: Icon(_showTranslations ? Icons.visibility_off_outlined : Icons.visibility_outlined, size: 18),
+              label: Text(_showTranslations ? 'مخفی‌کردن ترجمه' : 'نمایش ترجمه'),
+            ),
+          ],
+        ),
         const SizedBox(height: 8),
         ...widget.lesson.lines.map((line) {
           final txt = line.textForAccent(_accent);
@@ -326,7 +345,7 @@ class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderSt
                     ),
                   ),
                   const SizedBox(height: 6),
-                  Text(line.fa, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+                  if (_showTranslations) Text(line.fa, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
                 ],
               ),
             ),
@@ -364,7 +383,7 @@ class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderSt
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           EnText(storyList[i], style: const TextStyle(fontWeight: FontWeight.w500)),
-                          Text(widget.lesson.storyFa[i], style: TextStyle(fontSize: 13, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+                          if (_showTranslations) Text(widget.lesson.storyFa[i], style: TextStyle(fontSize: 13, color: Theme.of(context).colorScheme.onSurfaceVariant)),
                         ],
                       ),
                     )),
@@ -401,7 +420,7 @@ class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderSt
     final sim = _spokenText.isEmpty ? 0 : ErrorAnalyzer.phoneticSimilarity(target, _spokenText);
 
     return ListView(
-      padding: Responsive.pagePadding(context),
+      padding: Responsive.pagePadding(context).copyWith(bottom: 36),
       children: [
         Text('تمرین گفتاری (${_speakIdx + 1} از ${targets.length})', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
         const SizedBox(height: 10),
@@ -491,7 +510,7 @@ class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderSt
     final dictSentence = widget.lesson.dictationSentences[_dictIdx % widget.lesson.dictationSentences.length];
 
     return ListView(
-      padding: Responsive.pagePadding(context),
+      padding: Responsive.pagePadding(context).copyWith(bottom: 36),
       children: [
         Text('۱. پازل جمله (${_puzzleIdx + 1} از ${widget.lesson.puzzleSets.length})',
             style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
@@ -655,7 +674,7 @@ class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderSt
   Widget _buildGateExamTab() {
     final questions = widget.lesson.gateExam;
     return ListView(
-      padding: Responsive.pagePadding(context),
+      padding: Responsive.pagePadding(context).copyWith(bottom: 36),
       children: [
         const Text('آزمون ۵ سؤالی پایان درس (قبولی = بازشدن درس بعد)', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
         const SizedBox(height: 12),
@@ -698,7 +717,7 @@ class _LessonScreenState extends State<LessonScreen> with SingleTickerProviderSt
             final passed = score >= 4;
             if (passed) {
               await DbService.instance.markLessonCompleted(widget.lesson.id, score);
-              final mins = (_elapsedSeconds ~/ 60).clamp(10, 45);
+              final mins = (_elapsedSeconds ~/ 60).clamp(1, 45);
               await DbService.instance.logTodayActivity(mins);
               await DbService.instance.feedLessonCardsToFsrs(widget.lesson);
             }

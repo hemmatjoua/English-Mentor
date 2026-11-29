@@ -19,6 +19,34 @@ void main() async {
 class EnglishMentorApp extends StatelessWidget {
   const EnglishMentorApp({super.key});
 
+  ThemeData _buildTheme(Brightness brightness) {
+    final seed = brightness == Brightness.dark ? const Color(0xFF3B82F6) : const Color(0xFF1D4ED8);
+    final cs = ColorScheme.fromSeed(seedColor: seed, brightness: brightness);
+    return ThemeData(
+      useMaterial3: true,
+      colorScheme: cs,
+      cardTheme: CardThemeData(
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: cs.outlineVariant.withValues(alpha: 0.6)),
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          minimumSize: const Size(0, 48),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          minimumSize: const Size(0, 46),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return ValueListenableBuilder<ThemeMode>(
@@ -28,20 +56,8 @@ class EnglishMentorApp extends StatelessWidget {
           title: 'مسیر زبان انگلیسی',
           debugShowCheckedModeBanner: false,
           themeMode: themeMode,
-          theme: ThemeData(
-            useMaterial3: true,
-            colorScheme: ColorScheme.fromSeed(
-              seedColor: const Color(0xFF1D4ED8),
-              brightness: Brightness.light,
-            ),
-          ),
-          darkTheme: ThemeData(
-            useMaterial3: true,
-            colorScheme: ColorScheme.fromSeed(
-              seedColor: const Color(0xFF3B82F6),
-              brightness: Brightness.dark,
-            ),
-          ),
+          theme: _buildTheme(Brightness.light),
+          darkTheme: _buildTheme(Brightness.dark),
           builder: (context, child) {
             final mq = MediaQuery.of(context);
             final clampedScaler = mq.textScaler.clamp(minScaleFactor: 0.9, maxScaleFactor: 1.25);

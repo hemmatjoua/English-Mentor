@@ -46,7 +46,9 @@ class _MinimalPairsScreenState extends State<MinimalPairsScreen> {
 
     return Scaffold(
       appBar: AppBar(title: Text('جفت‌های کمینه (${_idx + 1} از ${pairs.length})')),
-      body: ListView(
+      body: SafeArea(
+        top: false,
+        child: ListView(
         padding: Responsive.pagePadding(context),
         children: [
           Text(p.categoryFa, style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: cs.primary)),
@@ -132,6 +134,7 @@ class _MinimalPairsScreenState extends State<MinimalPairsScreen> {
             ],
           ),
         ],
+      ),
       ),
     );
   }
